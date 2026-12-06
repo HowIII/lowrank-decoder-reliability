@@ -4,158 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A low-rank decoder bottleneck bounds reliability in foundation-model perturbation prediction</title>
-<meta name="description" content="NeurIPS 2026. The ST decoder's accuracy on a held-out perturbation falls with the distance from its response to the training responses; predicted-NN-distance estimates that distance from the prediction, before the experiment.">
+<meta name="description" content="NeurIPS 2026. Perturbation predictors built on single-cell foundation models are accurate when the response is close to a response seen in training. A confidence score computed before the experiment identifies the accurate predictions.">
 <meta name="author" content="Zheyu Zhang, Yuanhao Huang, Fan Feng, Jie Liu">
-<meta property="og:type" content="website">
+<meta property="og:type" content="article">
 <meta property="og:title" content="A low-rank decoder bottleneck bounds reliability in foundation-model perturbation prediction">
 <meta property="og:description" content="NeurIPS 2026 · Zhang, Huang, Feng, Liu · University of Michigan">
 <meta property="og:url" content="https://howiii.github.io/lowrank-decoder-reliability/">
-<meta property="og:image" content="https://howiii.github.io/lowrank-decoder-reliability/static/img/fig1.png">
+<meta property="og:image" content="https://howiii.github.io/lowrank-decoder-reliability/static/img/hero.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="static/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="static/fonts/SourceSerif4-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="static/fonts/SourceSans3-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: "Inter"; src: url(static/fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url(static/fonts/Inter-Italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Inter"; src: url(static/fonts/Inter-Medium.woff2) format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url(static/fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter Display"; src: url(static/fonts/InterDisplay-SemiBold.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url(static/fonts/SourceSerif4-Regular.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url(static/fonts/SourceSerif4-It.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url(static/fonts/SourceSerif4-Semibold.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Source Serif 4 Display"; src: url(static/fonts/SourceSerif4Display-Semibold.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url(static/fonts/SourceSans3-Regular.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url(static/fonts/SourceSans3-It.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url(static/fonts/SourceSans3-Semibold.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 
 :root {
   --ink: #1b1d21;
+  --text: #24272c;
   --muted: #5d6470;
   --faint: #8a909a;
   --rule: #d9dbdf;
-  --accent: #00274c;
+  --hair: #e8eaed;
+  --navy: #00274c;
+  --maize: #ffcb05;
+  --teal: #2f8598;
   --code-bg: #f5f6f7;
-  --measure: 720px;
-  --wide: 960px;
+  --measure: 680px;
+  --serif: "Source Serif 4", Charter, "Iowan Old Style", Georgia, serif;
+  --sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
-  margin: 0;
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--ink);
-  background: #fff;
-  font-feature-settings: "cv11", "ss01";
-  -webkit-font-smoothing: antialiased;
+  margin: 0; background: #fff; color: var(--text);
+  font-family: var(--serif); font-size: 19px; line-height: 1.62;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
-.band { height: 4px; background: var(--accent); }
+.band { height: 10px; background: var(--navy); border-bottom: 3px solid var(--maize); }
 main { padding: 0 24px 96px; }
-.col { max-width: var(--measure); margin: 0 auto; }
-.wide { max-width: var(--wide); margin: 0 auto; }
+main > * { max-width: var(--measure); margin-left: auto; margin-right: auto; }
 
-a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0, 39, 76, 0.28); }
-a:hover { border-bottom-color: var(--accent); }
+a { color: var(--navy); text-decoration: underline; text-decoration-color: rgba(0, 39, 76, 0.3); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: var(--navy); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
 /* header */
-header { padding: 72px 0 8px; }
-.venue { font-size: 15px; font-weight: 500; color: var(--accent); margin: 0 0 16px; }
+header { padding: 64px 0 0; }
 h1 {
-  font-family: "Inter Display", "Inter", system-ui, sans-serif;
-  font-weight: 600; font-size: 40px; line-height: 1.16; letter-spacing: -0.012em;
-  margin: 0 0 28px; color: var(--ink);
+  font-family: "Source Serif 4 Display", var(--serif); font-weight: 600;
+  font-size: 42px; line-height: 1.13; letter-spacing: -0.012em; color: var(--ink);
+  margin: 0 0 22px;
 }
-.authors { font-size: 18px; margin: 0 0 6px; }
-.authors span { white-space: nowrap; margin-right: 18px; }
-.authors span:last-child { margin-right: 0; }
-.authors sup, .affil sup { font-size: 0.68em; color: var(--muted); margin-left: 1px; }
-.affil { font-size: 14.5px; color: var(--muted); line-height: 1.55; margin: 0; }
+.deck { font-size: 23px; line-height: 1.42; color: var(--navy); margin: 0 0 30px; }
+.byline { font-family: var(--sans); font-size: 17px; line-height: 1.5; color: var(--ink); margin: 0 0 4px; }
+.byline span { white-space: nowrap; margin-right: 16px; }
+.byline sup, .affil sup { font-size: 0.68em; color: var(--muted); margin-left: 1px; line-height: 0; }
+.affil { font-family: var(--sans); font-size: 14.5px; line-height: 1.55; color: var(--muted); margin: 0; }
 .links {
-  display: flex; flex-wrap: wrap; gap: 6px 28px;
-  margin: 30px 0 0; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-  font-size: 15px; font-weight: 500;
+  display: flex; flex-wrap: wrap; gap: 6px 30px; margin: 26px 0 0; padding: 13px 0;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule);
+  font-family: var(--sans); font-size: 15.5px; font-weight: 600;
 }
-.links a { border-bottom: none; }
-.links a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.links .k { color: var(--faint); font-weight: 400; margin-left: 6px; }
+.links a { text-decoration: none; }
+.links a:hover { text-decoration: underline; }
+.links .k { color: var(--faint); font-weight: 400; margin-left: 7px; }
 
-/* body text */
-.abstract { margin: 26px 0 0; font-size: 15px; }
-.abstract summary { cursor: pointer; font-weight: 500; color: var(--accent); }
-.abstract p { color: #33363c; margin: 12px 0 0; }
-p.first { font-size: 19px; line-height: 1.55; margin-top: 40px; }
+/* the three findings under the header */
+.brief { list-style: none; margin: 0 auto; padding: 0; font-family: var(--sans); font-size: 17px; line-height: 1.5; color: var(--ink); }
+.brief li { padding: 15px 0; border-bottom: 1px solid var(--hair); }
+
+/* text */
 h2 {
-  font-family: "Inter Display", "Inter", system-ui, sans-serif;
-  font-weight: 600; font-size: 24px; line-height: 1.25; letter-spacing: -0.005em;
-  margin: 72px 0 6px; color: var(--ink);
+  font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.2; letter-spacing: -0.006em;
+  color: var(--ink); margin-top: 76px; margin-bottom: 14px; text-wrap: balance; scroll-margin-top: 24px;
 }
-h2 .n { color: var(--accent); margin-right: 12px; font-variant-numeric: tabular-nums; }
-.lead { font-size: 18px; color: var(--ink); margin: 0 0 22px; }
-h3 { font-size: 15px; font-weight: 600; margin: 34px 0 6px; }
-p { margin: 0 0 16px; }
-.abstract p { color: #33363c; }
-.label {
-  font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--muted); margin: 60px 0 10px;
+p { margin-top: 0; margin-bottom: 18px; }
+p.open { margin-top: 44px; }
+b, strong { font-weight: 600; color: var(--ink); }
+i.g { font-style: italic; }
+.nb { white-space: nowrap; }
+sub, sup { line-height: 0; font-size: 0.72em; }
+.sym { font-style: italic; }
+
+/* margin notes: beside the paragraph on wide screens, after it on narrow ones */
+p.note { position: relative; }
+.sn {
+  position: absolute; top: 5px; left: calc(100% + 40px); width: 232px;
+  font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--muted); font-style: normal;
 }
-em.g { font-style: italic; }
-sub, sup { line-height: 0; }
+.sn b { color: var(--text); }
+@media (max-width: 1290px) {
+  .sn { position: static; display: block; width: auto; margin: 10px 0 0 22px; }
+}
 
 /* figures */
-figure { margin: 34px auto 30px; }
-figure img { display: block; width: 100%; height: auto; }
-figcaption { font-size: 14px; line-height: 1.55; color: var(--muted); margin: 14px auto 0; max-width: var(--measure); }
-figcaption b { color: var(--ink); font-weight: 600; }
-figure.wide { margin: 40px auto 36px; }
-figure.hero { margin-top: 52px; }
-figure.narrow { max-width: 620px; }
-
-/* findings list */
-.points { margin: 18px 0 0; padding: 0; list-style: none; }
-.points li { margin: 0 0 14px; padding-left: 0; }
-.points b { font-weight: 600; }
+figure { clear: both; margin-top: 34px; margin-bottom: 32px; }
+figure img { display: block; width: 100%; height: auto; margin: 0 auto; }
+figcaption { font-family: var(--sans); font-size: 14.5px; line-height: 1.5; color: var(--muted); max-width: var(--measure); margin: 14px auto 0; }
+figcaption b { color: var(--ink); }
+main > figure.w760 { max-width: 760px; }
+main > figure.w860 { max-width: 860px; }
+figure.n560 img { max-width: 560px; }
+figure.n500 img { max-width: 500px; }
+figure.n420 img { max-width: 420px; }
 
 /* table */
-.tablewrap { overflow-x: auto; margin: 26px 0 8px; }
-table { border-collapse: collapse; width: 100%; max-width: 620px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; margin-top: 26px; margin-bottom: 26px; }
+table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 15.5px; font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 12px; text-align: right; white-space: nowrap; }
-th { font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+th { font-size: 13.5px; font-weight: 600; color: var(--muted); }
 thead tr:first-child th { border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
 thead tr:last-child th { border-bottom: 1.5px solid var(--ink); }
 td.l, th.l { text-align: left; padding-left: 0; }
-tbody td { border-bottom: 1px solid #eceef0; }
+tbody td { border-bottom: 1px solid var(--hair); }
 tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
 tbody tr.ref td { color: var(--muted); }
 th.grp { text-align: center; }
-.note { font-size: 14px; color: var(--muted); }
+.tablewrap figcaption { margin-top: 12px; }
 
 /* equation */
-.eq {
-  margin: 22px 0 18px; padding: 16px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-  font-size: 18px; text-align: center; font-variant-numeric: tabular-nums;
+.eq { text-align: center; font-size: 20px; margin-top: 24px; margin-bottom: 24px; overflow-x: auto; white-space: nowrap; }
+
+/* the interactive figure */
+.plot { border-top: 1px solid var(--ink); padding-top: 18px; }
+.plot canvas { display: block; width: 100%; aspect-ratio: 16 / 10; touch-action: pan-y; cursor: default; }
+.controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin: 4px 0 0; padding: 14px 0 0;
+  border-top: 1px solid var(--hair); font-family: var(--sans); font-size: 15px; color: var(--ink);
 }
-.eq i { font-style: italic; }
-.eq sub, .eq sup { font-size: 0.7em; }
+.controls label { display: flex; align-items: center; gap: 10px; }
+.controls input[type=range] { -webkit-appearance: none; appearance: none; width: 210px; height: 22px; background: transparent; margin: 0; cursor: pointer; }
+.controls input[type=range]::-webkit-slider-runnable-track { height: 3px; background: #9aa0a8; border-radius: 2px; }
+.controls input[type=range]::-moz-range-track { height: 3px; background: #9aa0a8; border-radius: 2px; }
+.controls input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: var(--navy); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--navy); }
+.controls input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--navy); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--navy); }
+.controls input[type=text] {
+  font: inherit; width: 132px; padding: 5px 9px; border: 1px solid #9aa0a8; border-radius: 3px; color: var(--ink); background: #fff;
+}
+.controls button {
+  font: inherit; font-weight: 600; color: var(--navy); background: #fff; border: 1px solid #9aa0a8; border-radius: 3px;
+  padding: 5px 12px; cursor: pointer;
+}
+.controls button:hover { border-color: var(--navy); }
+.readout { font-family: var(--sans); font-size: 16.5px; line-height: 1.5; color: var(--ink); margin: 14px 0 0; min-height: 3em; font-variant-numeric: tabular-nums; }
+.findmsg { font-family: var(--sans); font-size: 14.5px; color: var(--muted); }
 
 /* code */
 pre {
-  margin: 14px 0 0; padding: 16px 18px; background: var(--code-bg); border-radius: 3px;
+  margin-top: 14px; padding: 16px 18px; background: var(--code-bg); border-radius: 3px;
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.6;
-  overflow-x: auto; color: #24272c;
+  overflow-x: auto; color: var(--text);
 }
 .bib { position: relative; }
 .copy {
-  position: absolute; top: 10px; right: 10px;
-  font: 500 12.5px "Inter", system-ui, sans-serif; color: var(--accent);
+  position: absolute; top: 10px; right: 10px; font: 600 13px var(--sans); color: var(--navy);
   background: #fff; border: 1px solid var(--rule); border-radius: 3px; padding: 4px 10px; cursor: pointer;
 }
-.copy:hover { border-color: var(--accent); }
-
-footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--muted); }
-footer p { margin: 0 0 6px; }
+.copy:hover { border-color: var(--navy); }
+footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 14px; color: var(--muted); }
 
 @media (max-width: 640px) {
-  body { font-size: 16px; }
-  header { padding-top: 44px; }
-  h1 { font-size: 29px; }
-  .authors { font-size: 16.5px; }
-  p.first { font-size: 17.5px; }
-  h2 { font-size: 21px; margin-top: 56px; }
-  .lead { font-size: 17px; }
-  .eq { font-size: 16px; }
+  body { font-size: 17.5px; }
+  main { padding: 0 20px 72px; }
+  header { padding-top: 40px; }
+  h1 { font-size: 31px; }
+  .deck { font-size: 19.5px; }
+  h2 { font-size: 23.5px; margin-top: 58px; }
+  .eq { font-size: 17px; }
+  .plot canvas { aspect-ratio: 1 / 1; }
+  .controls input[type=range] { width: 160px; }
 }
 </style>
 </head>
@@ -163,21 +185,17 @@ footer p { margin: 0 0 6px; }
 <div class="band"></div>
 <main>
 
-<header class="col">
-  <p class="venue">NeurIPS 2026</p>
-  <h1>A low-rank decoder bottleneck bounds reliability in foundation-model perturbation prediction</h1>
-  <p class="authors">
+<header>
+  <h1>A low-rank decoder bottleneck bounds reliability in <span class="nb">foundation-model</span> perturbation prediction</h1>
+  <p class="deck">Perturbation predictors are accurate when the response is close to a response seen in training. A confidence score computed before the experiment identifies the accurate predictions.</p>
+  <p class="byline">
     <span><a href="https://howiii.github.io/">Zheyu Zhang</a><sup>1</sup></span>
     <span>Yuanhao Huang<sup>2</sup></span>
     <span>Fan Feng<sup>2</sup></span>
     <span>Jie Liu<sup>1,2</sup></span>
   </p>
-  <p class="affil">
-    <sup>1</sup>Computer Science and Engineering Division&ensp;
-    <sup>2</sup>Gilbert S. Omenn Department of Computational Medicine and Bioinformatics<br>
-    University of Michigan, Ann Arbor
-  </p>
-  <nav class="links" aria-label="Links">
+  <p class="affil"><sup>1</sup>Computer Science and Engineering Division, <sup>2</sup>Gilbert S. Omenn Department of Computational Medicine and Bioinformatics, University of Michigan, Ann Arbor. NeurIPS 2026.</p>
+  <nav class="links" aria-label="Paper resources">
     <a href="https://arxiv.org/abs/2611.05849">Paper<span class="k">arXiv 2611.05849</span></a>
     <a href="https://github.com/HowIII/lowrank-decoder-reliability">Code<span class="k">GitHub</span></a>
     <a href="static/poster.pdf">Poster<span class="k">PDF</span></a>
@@ -185,124 +203,359 @@ footer p { margin: 0 0 6px; }
   </nav>
 </header>
 
-<section class="col intro">
-  <details class="abstract">
-    <summary>Abstract</summary>
-    <p>Foundation-model predictors of perturbation response are evaluated primarily by aggregate accuracy. Using their predictions to prioritize experiments requires assessing each prediction&rsquo;s reliability. We audit the state-transition (ST) decoder used in STATE across three encoders (SE-600M, scGPT, and Tahoe-x1) and four cell lines under CRISPRi. The decoder&rsquo;s first attention layer has a low-rank output. Projecting this output onto 4&ndash;32 fixed directions estimated from training activations preserves mean per-perturbation Pearson delta correlation (PDC). This low-rank attention bottleneck bounds the decoder&rsquo;s reliability by distance to training responses: PDC declines as the cosine distance from a perturbation&rsquo;s observed response to its nearest training response increases. We propose predicted-NN-distance, the cosine distance from a predicted response to its nearest training response, as a per-prediction confidence score. The score has a mean absolute Spearman correlation of 0.81 with PDC, close to the 0.88 obtained with the observed response. Thresholds calibrated on this score transfer across encoders and cell lines, and the score remains predictive of PDC for drug perturbations.</p>
-  </details>
+<ul class="brief">
+  <li>A perturbation predictor built on a single-cell foundation model is accurate when the perturbation&rsquo;s response is close to a response in its training data. Far from the training data it is about as accurate as predicting the mean training response.</li>
+  <li>The cause is in the decoder. Its first attention layer writes each perturbation as one direction, and these directions lie in a small subspace fixed by the training perturbations.</li>
+  <li>The distance from a prediction to the nearest training response is a confidence score. It needs no measurement, and it separates accurate from inaccurate predictions for every encoder and cell line we tested.</li>
+</ul>
 
-  <p class="first">Take two CRISPRi knockdowns in HepG2, a human liver cell line, both held out from training. With each of three foundation-model encoders, the state-transition (ST) decoder of STATE predicts the response to <em class="g">RPL6</em> well and the response to <em class="g">SNAPC5</em> poorly. <em class="g">RPL6</em> encodes a ribosomal protein, and knockdowns of other ribosomal genes in the training data produce similar responses. The <em class="g">SNAPC5</em> response lies far from every training response.</p>
-  <p>Someone deciding which experiment to run sees only the two predictions. This paper looks at how to tell them apart before the experiment, and at why the decoder behaves this way.</p>
-</section>
+<p class="note open">Take two CRISPRi knockdowns in HepG2, a human liver cell line. Both were held out from training. For each one, a perturbation predictor returns a predicted response, which is the change in the expression of every gene relative to unperturbed control cells.<span class="sn"><b>CRISPRi</b> lowers the expression of one target gene. A screen applies many knockdowns and records the gene expression of the perturbed cells.</span></p>
 
-<figure class="wide hero">
-  <img src="static/img/fig1.png" width="2000" height="815" alt="Left: schematic of an encoder coupled with the ST decoder, whose first self-attention layer has a low-rank output. Right: held-out PDC against distance to the nearest training response in HepG2, falling from about 0.8 near RPL6 to about 0 near SNAPC5 for all three encoders.">
-  <figcaption><b>Figure 1.</b> (A) A frozen encoder embeds control cells, the perturbation embedding is added to every cell, and the ST decoder predicts the perturbed cells. (B) HepG2. Each grey dot is one of 945 held-out knockdowns under Tahoe-x1+ST, plotted as PDC against the cosine distance from its response to the nearest training response. Lines are smoothed trends per encoder.</figcaption>
+<p>The prediction for <i class="g">RPL6</i> is accurate and the prediction for <i class="g">SNAPC5</i> is poor. This holds with each of the three foundation-model encoders we tested. <i class="g">RPL6</i> encodes a ribosomal protein, and the training data contain knockdowns of other ribosomal genes with similar responses. The response to <i class="g">SNAPC5</i> is far from every response in the training data.</p>
+
+<p>A scientist who is choosing the next experiment has only the two predictions. The measurement that would show which prediction is wrong is the experiment itself. This page describes what separates the two cases, why the model behaves this way, and how to tell the cases apart from the predictions alone.</p>
+
+<h2 id="model">The model</h2>
+
+<p>We study the state-transition (ST) decoder of STATE, paired with three frozen encoders, SE-600M, Tahoe-x1 and scGPT. The encoder embeds each control cell. A perturbation embedding is added to every cell embedding, and the decoder passes the cells through eight attention blocks, L<sub>0</sub> to L<sub>7</sub>. A gene decoder then maps each cell to its predicted expression.</p>
+
+<figure>
+  <img src="static/img/arch.png" width="1520" height="359" alt="Diagram of the model. Control cells enter an encoder, a perturbation embedding is added to every cell embedding, the ST decoder applies the L0 self-attention and then layers L1 to L7, and a gene decoder outputs the predicted cells.">
+  <figcaption><b>Figure 1.</b> Each cell is drawn as a vector. Before L<sub>0</sub> the cell vectors point in different directions. After L<sub>0</sub> they point along one direction with different lengths.</figcaption>
 </figure>
 
-<section class="col">
-  <h2>Simple baselines</h2>
-  <p>We pair the ST decoder with three frozen encoders, SE-600M, Tahoe-x1 and scGPT, and train it on the Replogle&ndash;Nadig CRISPRi screens of four cell lines (HepG2, Jurkat, RPE1 and K562) under the STATE few-shot protocol. That gives twelve encoder&ndash;cell-line configurations. Each held-out perturbation is scored by PDC, the Pearson correlation across genes between the predicted and the observed change in expression relative to control.</p>
-  <p>Part of every response is a pattern shared across perturbations, and a model can score well on aggregate metrics by predicting that part. Recent benchmarks find that linear models match foundation-model predictors on these metrics, and we see the same here. A ridge regression that reads the decoder&rsquo;s own three input embeddings scores within 0.04 PDC of the full decoder. CPA, an earlier autoencoder-based predictor, falls in the same range.</p>
-  <div class="tablewrap">
-    <table>
-      <thead>
-        <tr><th class="l"></th><th class="grp" colspan="2">All held-out</th><th class="grp" colspan="2">Distance &gt; 0.5</th></tr>
-        <tr><th class="l">Mean PDC</th><th>decoder</th><th>ridge</th><th>decoder</th><th>ridge</th></tr>
-      </thead>
-      <tbody>
-        <tr><td class="l">SE+ST</td><td>0.374</td><td>0.377</td><td>0.093</td><td>0.148</td></tr>
-        <tr><td class="l">Tahoe+ST</td><td>0.438</td><td>0.398</td><td>0.140</td><td>0.159</td></tr>
-        <tr><td class="l">scGPT+ST</td><td>0.337</td><td>0.367</td><td>0.071</td><td>0.140</td></tr>
-        <tr class="ref"><td class="l">CPA</td><td>0.384</td><td></td><td>0.117</td><td></td></tr>
-        <tr class="ref"><td class="l">Train-mean response</td><td>0.257</td><td></td><td>0.073</td><td></td></tr>
-      </tbody>
-    </table>
+<p class="note">The decoder is trained on the Replogle-Nadig CRISPRi screens of four cell lines (HepG2, Jurkat, RPE1 and K562) under the few-shot protocol of STATE. We score each held-out perturbation by PDC. A PDC of 1 means the predicted change is perfectly correlated with the measured change across genes, and a PDC of 0 means the two are uncorrelated.<span class="sn"><b>PDC</b>, Pearson delta correlation, is the Pearson correlation across genes between the predicted and the measured change in expression relative to control. Predictions are averaged over cells before scoring.</span></p>
+
+<h2 id="distance">Accuracy falls with distance to the training data</h2>
+
+<p>For every held-out perturbation, we computed the cosine distance from its measured response to the nearest response in the training data. Figure 2 plots PDC against that distance in HepG2.</p>
+
+<figure>
+  <img src="static/img/hero.png" width="1520" height="975" alt="Scatter plot for HepG2. Held-out PDC falls from about 0.9 to about 0 as the distance to the nearest training response grows from 0 to 0.9. The trend lines of the three encoders nearly coincide. RPL6 is at the top left and SNAPC5 at the bottom right.">
+  <figcaption><b>Figure 2.</b> HepG2. Each gray dot is one of 945 held-out knockdowns predicted with Tahoe-x1, and each line is the trend of one encoder. The distance is the cosine distance from the measured response to the nearest training response.</figcaption>
+</figure>
+
+<p>PDC falls smoothly as the distance grows. The curve has the same shape for all three encoders and in all four cell lines, with Spearman <span class="sym">&rho;</span> between &minus;0.92 and &minus;0.73. <i class="g">RPL6</i> is at the near end of the curve and <i class="g">SNAPC5</i> is at the far end.</p>
+
+<p>At a distance above 0.5, the decoders reach 0.07 to 0.14 PDC. A model that predicts the mean training response for every perturbation reaches 0.07. Most of the accuracy these models show on a benchmark comes from held-out perturbations that resemble a training perturbation.</p>
+
+<p>Recent benchmarks find that linear models match foundation-model predictors on aggregate metrics, and we see the same here. A ridge regression on the decoder&rsquo;s own input embeddings scores within 0.04 PDC of the full decoder. Both lose most of their accuracy far from the training data.</p>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th class="l"></th><th class="grp" colspan="2">All held-out perturbations</th><th class="grp" colspan="2">Distance above 0.5</th></tr>
+    <tr><th class="l">Mean PDC</th><th>decoder</th><th>ridge</th><th>decoder</th><th>ridge</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="l">SE-600M + ST</td><td>0.374</td><td>0.377</td><td>0.093</td><td>0.148</td></tr>
+    <tr><td class="l">Tahoe-x1 + ST</td><td>0.438</td><td>0.398</td><td>0.140</td><td>0.159</td></tr>
+    <tr><td class="l">scGPT + ST</td><td>0.337</td><td>0.367</td><td>0.071</td><td>0.140</td></tr>
+    <tr class="ref"><td class="l">CPA</td><td colspan="2">0.384</td><td colspan="2">0.117</td></tr>
+    <tr class="ref"><td class="l">Mean training response</td><td colspan="2">0.257</td><td colspan="2">0.073</td></tr>
+  </tbody>
+</table>
+<figcaption>Mean over the four cell lines. CPA is an earlier autoencoder-based predictor. Values for each cell line are in Table 1 of the paper.</figcaption>
+</div>
+
+<p>The three encoders were pretrained in different ways and still share the curve. We therefore looked for the cause in the component they share, the decoder.</p>
+
+<h2 id="rank-one">The first attention layer gives every cell the same update</h2>
+
+<p>For one perturbation, the output of the L<sub>0</sub> self-attention is a matrix with one row per control cell and 328 columns. The top of Figure 3 shows this matrix for <i class="g">RPL6</i>.</p>
+
+<figure class="n560">
+  <img src="static/img/l0.png" width="1240" height="785" alt="Heatmap of the L0 output for RPL6, 64 control cells by 328 dimensions. It is approximately a column of per-cell weights times one row vector. Below it are two replacement matrices, one that keeps the top direction and one that keeps one random direction.">
+  <figcaption><b>Figure 3.</b> Top, the L<sub>0</sub> output for <i class="g">RPL6</i> with Tahoe-x1 in HepG2. The columns are sorted by the direction. Bottom, the two replacements used in the test of the next section.</figcaption>
+</figure>
+
+<p>The matrix is close to rank one. A single direction in the 328-dimensional space, multiplied by one weight per cell, reproduces most of it. In symbols, <span class="nb"><span class="sym">X<sub>p</sub></span> &asymp; <span class="sym">&sigma;</span><sub>1</sub><span class="sym">u</span><sub>1</sub><span class="sym">v</span><sub>1</sub><sup>T</sup></span>, where <span class="sym">v</span><sub>1</sub> is the direction and <span class="sym">u</span><sub>1</sub> holds the weights. The layer adds nearly the same vector to every cell, with a different length for each cell.</p>
+
+<h2 id="direction">The decoder reads the perturbation from the direction</h2>
+
+<p>A low-rank output does not show that the later layers use it. We tested that by editing the output of one attention layer while the decoder runs and measuring PDC afterward. We ran these interventions with SE-600M and Tahoe-x1.</p>
+
+<p class="note"><b>Keeping one direction.</b> We replaced a layer&rsquo;s output with its top direction alone, or with one random direction. With the top direction kept at L<sub>0</sub>, PDC changes by at most 0.003. With one random direction kept at L<sub>0</sub>, SE-600M loses all of its PDC and Tahoe-x1 loses more than half. The same random replacement at any of L<sub>1</sub> to L<sub>7</sub> leaves PDC close to that of the intact decoder.<span class="sn">Each row keeps its original norm after the replacement. The random direction is drawn outside the top 32 directions of the layer&rsquo;s output.</span></p>
+
+<figure class="n420">
+  <img src="static/img/layer.png" width="1000" height="965" alt="Two panels, SE-600M and Tahoe-x1. Relative PDC stays near 1 at every layer when the top direction is kept. With one random direction kept, relative PDC drops to 0 for SE-600M and to about 0.4 for Tahoe-x1 at layer L0, and stays near 1 at layers L1 to L7.">
+  <figcaption><b>Figure 4.</b> PDC relative to the intact decoder after the output of one attention layer is reduced to one direction.</figcaption>
+</figure>
+
+<p>Tahoe-x1 keeps part of its PDC under the random replacement at L<sub>0</sub>. With this encoder, part of the perturbation signal bypasses the first attention layer, and the bottleneck is clearest with SE-600M.</p>
+
+<p><b>Changing the size or the direction.</b> The top component has a size and a direction. Setting the size to its mean over perturbations changes PDC by at most 0.014. Giving each perturbation the direction of another perturbation lowers PDC by 0.16 with Tahoe-x1 and by 0.19 with SE-600M.</p>
+
+<figure class="n500">
+  <img src="static/img/swap.png" width="1200" height="798" alt="Two scatter plots of PDC with intervention against PDC without intervention. With the size set to the mean, the points lie on the diagonal. With the direction of another perturbation, the points fall below the diagonal.">
+  <figcaption><b>Figure 5.</b> PDC of each held-out perturbation with and without the intervention. Left, the top component keeps its direction and takes the mean size. Right, it keeps its size and takes the direction of another perturbation.</figcaption>
+</figure>
+
+<p>After the swap, the prediction follows the direction it was given. For pairs of well-predicted perturbations with dissimilar responses, the prediction is closer to the measured response of the perturbation that supplied the direction. This is the case in every SE-600M pair and in 90% of Tahoe-x1 pairs.</p>
+
+<h2 id="subspace">The directions lie in a small shared subspace</h2>
+
+<p>The directions of different perturbations occupy a small part of the 328 dimensions. We estimated a basis once from the L<sub>0</sub> outputs of the training perturbations and projected the L<sub>0</sub> output of every held-out perturbation onto it. Between 4 and 32 directions, depending on the encoder and the cell line, preserve PDC. The same number of random directions does not.</p>
+
+<figure class="n500">
+  <img src="static/img/subspace.png" width="1200" height="798" alt="Three panels, SE-600M, Tahoe-x1 and scGPT. Relative PDC rises to about 1 as 1 to 32 shared directions are kept. With the same number of random directions it stays well below 1.">
+  <figcaption><b>Figure 6.</b> PDC relative to the intact decoder when the L<sub>0</sub> output is projected onto a number of shared directions estimated from the training perturbations, or onto the same number of random directions.</figcaption>
+</figure>
+
+<p>The decoder therefore passes each perturbation to its later layers as a direction in a subspace fixed by the training perturbations. A held-out perturbation whose response needs other directions is predicted poorly. This is the dependence on distance in Figure 2.</p>
+
+<h2 id="score">A confidence score that needs no measurement</h2>
+
+<p>The distance in Figure 2 uses the measured response, which nobody has before the experiment. The confidence score is the same distance computed from the predicted response. It needs only the prediction and a stored table of training responses. The paper calls it predicted-NN-distance.</p>
+
+<p class="eq"><span class="sym">d</span>(<span class="sym">p</span>) = min<sub><span class="sym">q</span> &isin; train</sub> cos-dist(&Delta;<sub><span class="sym">p</span></sub><sup>pred</sup>, &Delta;<sub><span class="sym">q</span></sub><sup>train</sup>)</p>
+
+<p>Here &Delta; is the change in expression relative to control, averaged over cells. A smaller score means a more accurate prediction. Figure 7 shows the score for the 945 held-out knockdowns in HepG2. You can move the threshold and look up a gene.</p>
+
+<figure class="w760 plot" id="score-fig">
+  <canvas id="score-plot" role="img" aria-label="Scatter plot of held-out PDC against the confidence score for 945 held-out knockdowns in HepG2 with Tahoe-x1. PDC falls as the score grows. A vertical threshold separates accepted predictions on the left from rejected predictions on the right."></canvas>
+  <noscript><img src="static/img/score.png" width="1240" height="995" alt="Scatter plot of held-out PDC against the confidence score in HepG2, with the threshold at 0.10."></noscript>
+  <div class="controls">
+    <label for="tau">Threshold <input id="tau" type="range" min="0" max="0.9" step="0.005" value="0.1"></label>
+    <button id="tau-reset" type="button">Reset to the paper&rsquo;s threshold</button>
+    <label for="find">Find a gene <input id="find" type="text" list="genes" autocomplete="off" spellcheck="false" placeholder="e.g. RPL6"></label>
+    <datalist id="genes"></datalist>
+    <span class="findmsg" id="find-msg" aria-live="polite"></span>
   </div>
-  <p class="note">Mean over the four cell lines. The right-hand columns keep only perturbations whose response is at cosine distance above 0.5 from every training response. Per-cell-line values are in Table 1 of the paper.</p>
-</section>
-
-<section class="col">
-  <h2>Accuracy and distance to training</h2>
-  <p>Figure 1B plots each held-out perturbation&rsquo;s PDC against the cosine distance from its observed response to the nearest training response. PDC falls smoothly as that distance grows. The curve has the same shape for all three encoders and in all four cell lines, with Spearman &rho; between &minus;0.92 and &minus;0.73. <em class="g">RPL6</em> sits at the near end of the curve and <em class="g">SNAPC5</em> at the far end.</p>
-  <p>Past a distance of 0.5, the decoders reach 0.07 to 0.14 PDC, close to the 0.07 of a model that predicts the mean training response for everything. Most of the accuracy these models show on the benchmark comes from perturbations that resemble a training perturbation. The three encoders were pretrained in different ways, so we looked for the cause in the component they share, the decoder.</p>
-</section>
-
-<section class="col">
-  <h2>The first attention layer</h2>
-  <p>The decoder adds the perturbation embedding to each control-cell embedding and passes the cells through eight attention blocks, L<sub>0</sub> to L<sub>7</sub>. For a given perturbation, the output of the self-attention in L<sub>0</sub> is close to rank one, <i>X</i><sub><i>p</i></sub>&nbsp;&asymp;&nbsp;&sigma;<sub>1</sub><i>u</i><sub>1</sub><i>v</i><sub>1</sub><sup>&#8868;</sup>. It adds nearly the same vector <i>v</i><sub>1</sub> to every cell, scaled by a weight for each cell. Keeping only this component changes mean PDC by at most 0.003 for SE+ST and Tahoe+ST.</p>
-  <p>The directions of different perturbations lie in a small subspace. We estimated a basis once from the training activations and projected every test activation onto it. Between 4 and 32 of the 328 dimensions, depending on the configuration, preserve PDC, and the same number of random directions does not (Figure 2C).</p>
-</section>
-
-<figure class="wide">
-  <img src="static/img/fig2.png" width="2000" height="1245" alt="Three panels: relative PDC after replacing one layer's attention output with a random direction, by layer; per-perturbation PDC with and without interventions on the top L0 component; relative PDC against the number of shared or random directions kept at L0.">
-  <figcaption><b>Figure 2.</b> (A) PDC after replacing one attention layer&rsquo;s output with a random direction, relative to the intact decoder. (B) Per-perturbation PDC when the top L<sub>0</sub> component keeps its direction and takes the mean size (left), or keeps its size and takes another perturbation&rsquo;s direction (right). (C) PDC after projecting the L<sub>0</sub> output onto <i>k</i> directions estimated from training activations, or onto <i>k</i> random directions.</figcaption>
+  <p class="readout" id="score-out" aria-live="polite"></p>
+  <figcaption><b>Figure 7.</b> HepG2. Each dot is one held-out knockdown predicted with Tahoe-x1, and each line is the trend of one encoder. A prediction is accepted when its score is at most the threshold. Drag in the plot to move the threshold. Point at a dot to see the gene.</figcaption>
 </figure>
 
-<section class="col">
-  <h2>Interventions</h2>
-  <p>Interventions on this layer in SE+ST and Tahoe+ST show that the decoder reads the perturbation from the direction of that vector. Replacing the L<sub>0</sub> output with a random direction removes all of the PDC of SE+ST and more than half of the PDC of Tahoe+ST. The same replacement at any of L<sub>1</sub> to L<sub>7</sub> leaves PDC close to that of the intact decoder (Figure 2A).</p>
-  <p>Setting the size of the top component to its mean over perturbations leaves PDC unchanged. Giving each perturbation the direction of another perturbation lowers it by 0.16 for Tahoe+ST and 0.19 for SE+ST (Figure 2B), and the prediction follows the direction it was given. For pairs of well-predicted perturbations with dissimilar responses, the prediction after the swap is closer to the observed response of the perturbation that supplied the direction in every SE+ST pair and in 90% of Tahoe+ST pairs.</p>
-  <p>The decoder therefore passes each perturbation to its later layers as a direction in a subspace fixed by the training perturbations. A held-out perturbation whose response needs other directions is predicted poorly, which is the dependence on distance in Figure 1B.</p>
-</section>
+<p>Across the three encoders and four cell lines, the mean Spearman |<span class="sym">&rho;</span>| between the score and PDC is 0.81. The distance computed from the measured response gives 0.88. The 10% of predictions with the smallest score are about twice as accurate as the average prediction.</p>
 
-<section class="col">
-  <h2>Predicted-NN-distance</h2>
-  <p>The distance in Figure 1B uses the measured response, which nobody has before the experiment. Predicted-NN-distance computes the same distance from the predicted response, so it needs only the prediction and a cached table of training responses:</p>
-  <div class="eq"><i>d</i><sub>NN</sub><sup>pred</sup>(<i>p</i>) = min<sub><i>q</i> &isin; train</sub>&ensp;cos-dist(&Delta;<sub><i>p</i></sub><sup>pred</sup>, &Delta;<sub><i>q</i></sub><sup>train</sup>)</div>
-  <p>Here &Delta; is the pseudobulk change in expression relative to control. Across the twelve configurations, the score has a mean absolute Spearman correlation of 0.81 with PDC. The distance computed from the measured response gives 0.88. The tenth of predictions with the smallest score is about twice as accurate as the average prediction (Figure 3A).</p>
-</section>
+<p>We use one threshold, <span class="sym">&tau;</span> &asymp; 0.10, for every encoder and cell line. In each case the accepted predictions are far more accurate than the rejected ones. A threshold fitted with one cell line or one encoder left out gives nearly the same accuracy on the one left out. <i class="g">RPL6</i> is accepted and <i class="g">SNAPC5</i> is rejected with all three encoders.</p>
 
-<figure class="wide">
-  <img src="static/img/fig3.png" width="2000" height="825" alt="Left: mean PDC of accepted predictions against share accepted, for predicted-NN-distance and the oracle distance, per encoder. Right: mean PDC of accepted and rejected predictions in each encoder and cell line under one threshold.">
-  <figcaption><b>Figure 3.</b> (A) Mean PDC of the predictions accepted in order of increasing distance; solid lines use predicted-NN-distance, dashed lines the distance from the observed response. (B) Accepted and rejected predictions under one threshold &tau;&nbsp;&asymp;&nbsp;0.10 in each configuration; numbers give the share accepted.</figcaption>
+<figure class="w860">
+  <img src="static/img/fig3.png" width="2000" height="825" alt="Panel A, mean PDC of the accepted predictions against the share of predictions accepted, for the three encoders. Panel B, PDC of accepted and rejected predictions under one threshold for each encoder and cell line.">
+  <figcaption><b>Figure 8.</b> (A) Mean PDC of the predictions accepted in order of increasing distance. Solid lines use the confidence score, labeled predicted-NN-distance. Dashed lines use the distance from the measured response, labeled oracle distance. (B) Accepted and rejected predictions under the threshold <span class="sym">&tau;</span> &asymp; 0.10 for each encoder and cell line. The numbers give the share accepted.</figcaption>
 </figure>
 
-<section class="col">
-  <p>A prediction is accepted when its score is at most a threshold &tau;. We use one threshold, &tau;&nbsp;&asymp;&nbsp;0.10, for every configuration, and in each of the twelve the accepted predictions are far more accurate than the rejected ones (Figure 3B). A threshold fitted with one cell line or one encoder left out gives nearly the same accuracy on the one left out. <em class="g">RPL6</em> is accepted and <em class="g">SNAPC5</em> is rejected with every encoder. When a target accuracy is set in advance, Learn-then-Test chooses a threshold that meets it with a finite-sample guarantee, provided the calibration perturbations come from the same population.</p>
-  <p>The score also tracks accuracy outside the CRISPRi screens. We ran the ST model that Arc Institute released for Tahoe-100M, without retraining, on the drug&ndash;dose conditions of its five test cell lines, and PDC fell with the score in all five. PDC computed against single cells instead of the pseudobulk falls with the score for all three encoders (Figure 4). Across these settings the Spearman |&rho;| is 0.57 to 0.85.</p>
-</section>
+<p class="note">When a target accuracy is set in advance, Learn-then-Test chooses a threshold that meets it with a finite-sample guarantee. The guarantee requires calibration perturbations from the same population as the perturbations the threshold is applied to.<span class="sn"><b>Learn-then-Test</b> is a calibration procedure that selects a threshold by multiple hypothesis testing on a set of measured calibration examples.</span></p>
 
-<figure class="wide narrow">
-  <img src="static/img/fig4.png" width="1401" height="656" alt="Mean PDC in six bins of predicted-NN-distance, decreasing with distance: left for five Tahoe-100M test cell lines under drug perturbations, right for single-cell PDC with each encoder.">
-  <figcaption><b>Figure 4.</b> Mean PDC in six equal-count bins of predicted-NN-distance. (A) Arc&rsquo;s ST model on Tahoe-100M, one line per test cell line. (B) PDC against single cells, one line per encoder.</figcaption>
+<p>The score depends on what the training data cover. When a whole gene family is absent from training, the nearest training responses come from other families, and the score is weaker evidence of accuracy.</p>
+
+<h2 id="beyond">The score also follows accuracy for drugs and for single cells</h2>
+
+<p>We ran the ST model that Arc Institute released for Tahoe-100M, without retraining, on the drug and dose conditions of its five test cell lines. PDC falls with the score in all five. PDC computed against single cells, in place of the average over cells, also falls with the score for all three encoders. Across these cases the Spearman |<span class="sym">&rho;</span>| is between 0.57 and 0.85.</p>
+
+<figure>
+  <img src="static/img/fig4.png" width="1401" height="656" alt="Panel A, mean PDC falls across six bins of the confidence score for five Tahoe-100M test cell lines. Panel B, single-cell PDC falls across the same bins for three encoders.">
+  <figcaption><b>Figure 9.</b> Mean PDC in six equal-count bins of the confidence score, labeled predicted-NN-distance. (A) The ST model of Arc Institute on Tahoe-100M, one line per test cell line. (B) PDC against single cells, one line per encoder.</figcaption>
 </figure>
-</figure>
 
-<section class="col">
-  <h2>Code</h2>
-  <p>The <a href="https://github.com/HowIII/lowrank-decoder-reliability">repository</a> contains the hooks for the L<sub>0</sub> projections and direction patching, the ridge probe, predicted-NN-distance, and the pooled and Learn-then-Test thresholds, with scripts that run the paper&rsquo;s experiments on a trained checkpoint.</p>
-  <pre><code>pip install -e ".[audit,test]"
-python examples/quickstart.py   # synthetic data, no checkpoint needed</code></pre>
+<h2 id="use">What follows for benchmarks and for users</h2>
 
-  <h2 id="bibtex">BibTeX</h2>
-  <div class="bib">
-    <button class="copy" type="button" data-target="bibtex-src">Copy</button>
-<pre id="bibtex-src"><code>@inproceedings{zhang2026lowrank,
-  title     = {A low-rank decoder bottleneck bounds reliability in
-               foundation-model perturbation prediction},
+<p><b>Benchmarks.</b> The decoder and a linear baseline both predict well when a held-out response resembles a training response and poorly otherwise. A benchmark score therefore depends largely on how many test perturbations lie close to the training data.</p>
+
+<p><b>Users.</b> The confidence score needs only the prediction and the training responses, so it can be computed before an experiment. A new cell line or encoder rarely comes with the measurements needed to calibrate a threshold. In our data, a threshold chosen without one cell line or one encoder worked on the one left out.</p>
+
+<h2 id="open">Open questions</h2>
+
+<p><b>Do other predictors have this structure?</b> We audited one decoder architecture. The confidence score also correlates with PDC for TxPert, a predictor based on a graph neural network. Giving a perturbation the first-layer direction of another perturbation is a cheap first test of whether another decoder depends on distance for the same reason.</p>
+
+<p><b>What does a direction encode?</b> We have not established what the direction of each perturbation means in biological terms.</p>
+
+<p><b>What do the later layers add?</b> We intervened on attention outputs. The MLPs of the later layers are not tested.</p>
+
+<p><b>Can the score choose the next experiment?</b> Perturbations with a large score are the ones the training data support least, which makes them candidates for the next experiment. Choosing such experiments is the subject of active learning and experimental design for genetic perturbations.</p>
+
+<h2 id="code">Code</h2>
+
+<p>The <a href="https://github.com/HowIII/lowrank-decoder-reliability">repository</a> contains the hooks for the L<sub>0</sub> projections and the direction swap, the ridge readout, the confidence score, and the pooled and Learn-then-Test thresholds, with scripts that run the paper&rsquo;s experiments on a trained checkpoint.</p>
+
+<pre>pip install -e ".[audit,test]"
+python examples/quickstart.py     # synthetic data, no checkpoint needed</pre>
+
+<h2 id="bibtex">BibTeX</h2>
+
+<div class="bib">
+<button class="copy" type="button" data-target="bib">Copy</button>
+<pre id="bib">@inproceedings{zhang2026lowrank,
+  title     = {A low-rank decoder bottleneck bounds reliability in foundation-model perturbation prediction},
   author    = {Zhang, Zheyu and Huang, Yuanhao and Feng, Fan and Liu, Jie},
   booktitle = {Advances in Neural Information Processing Systems},
   year      = {2026}
-}</code></pre>
-  </div>
+}</pre>
+</div>
 
-  <footer>
-    <p>Supported by NIH awards U24DK138515 and OT2OD038003.</p>
-  </footer>
-</section>
+<footer>
+  <p>Supported by NIH awards U24DK138515 and OT2OD038003.</p>
+</footer>
 
 </main>
+
+<script type="application/json" id="score-data">{"tau":0.0957,"trend":{"SE-600M":{"rho":-0.84,"x":[0.031,0.045,0.06,0.074,0.089,0.103,0.118,0.132,0.147,0.161,0.176,0.19,0.205,0.219,0.233,0.248,0.262,0.277,0.291,0.306,0.32,0.335,0.349,0.364,0.378,0.393,0.407,0.421,0.436,0.45,0.465,0.479,0.494,0.508,0.523,0.537,0.552,0.566,0.581,0.595,0.61,0.624,0.638,0.653,0.667,0.682,0.696,0.711,0.725,0.74,0.754,0.769,0.783,0.798,0.812,0.826,0.841,0.855,0.87,0.884],"y":[0.766,0.755,0.742,0.729,0.714,0.699,0.682,0.664,0.646,0.626,0.605,0.584,0.562,0.54,0.518,0.495,0.472,0.45,0.427,0.405,0.384,0.363,0.343,0.324,0.305,0.287,0.27,0.253,0.237,0.222,0.208,0.194,0.181,0.168,0.156,0.145,0.134,0.123,0.113,0.104,0.095,0.087,0.079,0.072,0.065,0.059,0.054,0.049,0.045,0.041,0.037,0.034,0.031,0.028,0.026,0.024,0.022,0.02,0.019,0.018]},"Tahoe-x1":{"rho":-0.84,"x":[0.019,0.034,0.048,0.063,0.078,0.092,0.107,0.122,0.136,0.151,0.166,0.18,0.195,0.209,0.224,0.239,0.253,0.268,0.283,0.297,0.312,0.327,0.341,0.356,0.371,0.385,0.4,0.415,0.429,0.444,0.458,0.473,0.488,0.502,0.517,0.532,0.546,0.561,0.576,0.59,0.605,0.62,0.634,0.649,0.664,0.678,0.693,0.707,0.722,0.737,0.751,0.766,0.781,0.795,0.81,0.825,0.839,0.854,0.869,0.883],"y":[0.761,0.75,0.738,0.725,0.711,0.697,0.681,0.665,0.648,0.631,0.612,0.594,0.574,0.555,0.535,0.516,0.496,0.476,0.457,0.438,0.419,0.401,0.383,0.366,0.349,0.332,0.316,0.3,0.285,0.27,0.256,0.242,0.228,0.215,0.202,0.19,0.178,0.167,0.156,0.146,0.136,0.127,0.118,0.11,0.103,0.096,0.09,0.084,0.078,0.074,0.069,0.065,0.061,0.058,0.055,0.052,0.05,0.048,0.046,0.044]},"scGPT":{"rho":-0.83,"x":[0.046,0.06,0.075,0.09,0.105,0.119,0.134,0.149,0.164,0.179,0.193,0.208,0.223,0.238,0.253,0.267,0.282,0.297,0.312,0.327,0.341,0.356,0.371,0.386,0.401,0.415,0.43,0.445,0.46,0.475,0.489,0.504,0.519,0.534,0.549,0.563,0.578,0.593,0.608,0.622,0.637,0.652,0.667,0.682,0.696,0.711,0.726,0.741,0.756,0.77,0.785,0.8,0.815,0.83,0.844,0.859,0.874,0.889,0.904,0.918],"y":[0.684,0.673,0.663,0.652,0.64,0.627,0.614,0.6,0.585,0.569,0.552,0.535,0.517,0.498,0.478,0.457,0.436,0.414,0.393,0.371,0.349,0.327,0.307,0.287,0.268,0.25,0.234,0.218,0.204,0.191,0.179,0.168,0.158,0.148,0.138,0.129,0.12,0.111,0.103,0.095,0.087,0.079,0.072,0.065,0.059,0.053,0.047,0.042,0.038,0.034,0.03,0.027,0.024,0.022,0.019,0.018,0.016,0.015,0.013,0.013]}},"names":["AAAS","AAR2","AARS","ABCB7","ABHD11","ACTR1B","ACTR6","ACTR8","ADRM1","AFG3L2","AGBL5","AHCTF1","AIFM1","AKIRIN2","ALG13","ALG2","ANAPC1","ANAPC10","ANAPC11","ANAPC13","ANAPC5","ANKLE2","ANKRD11","ANKRD39","ANKS6","AP2M1","ARGLU1","ARL2","ARL4D","ARMC7","ASF1B","ATF5","ATP11B","ATP2A2","ATP5ME","ATP5MF","ATP6V0C","ATP6V1A","ATP6V1B2","ATP6V1G1","ATR","ATRIP","AURKA","AURKAIP1","BAG6","BANP","BARD1","BCLAF1","BCR","BET1","BMS1","BOD1L1","BORA","BPTF","BRCA1","BRCA2","BRD2","BRF1","BRF2","BTAF1","BTF3","BTF3L4","BUB1","C12orf45","C17orf58","C19orf25","C19orf53","C1orf131","C7orf26","C9orf16","C9orf78","CALR","CBX1","CCAR1","CCDC115","CCDC174","CCDC59","CCDC6","CCDC86","CCNB1","CCNC","CCNH","CCP110","CCT2","CCT3","CCT4","CCT5","CCT6A","CCT7","CCT8","CD2BP2","CD3EAP","CDC16","CDC42","CDC45","CDC6","CDT1","CENPC","CENPJ","CENPK","CENPN","CENPT","CENPW","CEP68","CEP85","CFL1","CHCHD1","CHCHD2","CHCHD4","CHD4","CHEK1","CHERP","CHMP7","CHORDC1","CHTOP","CIAO1","CIAPIN1","CLPB","CMTR1","CNN2","CNOT1","CNOT9","COASY","COG1","COG2","COMTD1","COPS2","COPS3","COPS4","COPS5","COPS8","COQ4","COQ5","COTL1","COX10","COX5A","COX7C","CPSF3","CPSF4","CPSF6","CS","CSE1L","CSNK2B","CSTF1","CSTF3","CTDP1","CTNNBL1","CTU2","CUL1","CUL2","CYREN","DAP3","DARS","DAXX","DBR1","DCAF6","DCTN1","DCTN2","DCTN4","DCTN6","DDX1","DDX17","DDX19A","DDX20","DDX21","DDX23","DDX27","DDX41","DDX5","DDX52","DDX56","DDX6","DENR","DERL2","DHPS","DHX15","DHX16","DHX29","DHX36","DIMT1","DLD","DNAJA1","DNAJA3","DNAJC17","DNM1L","DNTTIP2","DOLK","DPH2","DPH3","DRAP1","DRG1","DSTYK","DTL","DYNC1I2","DYNLL2","E2F6","E4F1","EBNA1BP2","EDC4","EFTUD2","EHMT2","EIF1","EIF1AD","EIF1AX","EIF2B1","EIF2B2","EIF2B3","EIF2B4","EIF2S1","EIF2S2","EIF2S3","EIF3A","EIF3I","EIF3L","EIF4A1","EIF4B","EIF4E","EIF4G2","EIF4H","EIF5A","ELAC2","ELL","ELOB","ELOVL1","ELP3","ELP5","ELP6","EMC1","EMC4","ENO1","EPRS","ERCC2","ERCC3","ETF1","EXOC1","EXOC2","EXOC3","EXOC4","EXOC7","EXOSC2","EXOSC3","EXOSC4","EXOSC5","EXOSC7","F8A1","FAM207A","FAM32A","FARSA","FASN","FAU","FBXO42","FCF1","FDPS","FDXR","FKBP9","FNBP4","FNTA","GABPA","GABPB1","GAR1","GART","GEMIN4","GEMIN5","GFER","GFM1","GFOD2","GINS1","GINS2","GINS4","GLE1","GLRX3","GLRX5","GMPPB","GNL2","GNL3L","GNPNAT1","GPN1","GPN3","GPS1","GPS2","GRPEL1","GRSF1","GSK3B","GSPT1","GTF2A1","GTF2E1","GTF2E2","GTF2H4","GTF3A","GTF3C1","GTF3C2","GTF3C6","GTPBP4","GUK1","GYG1","H2AFZ","H3F3A","HARS","HAUS8","HDAC3","HDAC7","HERC1","HGS","HIPK1","HJURP","HMGB3","HNRNPA1","HNRNPDL","HNRNPH1","HNRNPK","HS6ST1","HSCB","HSD17B10","HSD17B12","HSP90B1","HSPA9","HUS1","HUWE1","IARS","IARS2","ICE1","ILF3","IMP4","IMPA2","IMPDH2","INO80","INO80B","INPPL1","INTS1","INTS10","INTS11","INTS12","INTS13","INTS14","INTS3","INTS4","INTS5","INTS6","INTS8","INTS9","IPO11","IPO7","IPO9","ISCA2","IST1","ITGB1BP1","IWS1","JMJD6","KAT7","KEAP1","KIAA0586","KIF18B","KIN","KRI1","KRR1","KTI12","LAMTOR1","LAS1L","LDB1","LETM1","LIMS1","LONP1","LPIN1","LRR1","LSG1","LSM10","LSM3","LSM4","LSM5","LSM6","LSM7","LTV1","LYRM4","MAK16","MALSU1","MANF","MARS","MASTL","MAT2A","MAX","MBD3","MBNL1","MBTPS1","MBTPS2","MCM3","MCM3AP","MCM6","MCM7","MCMBP","MDN1","MED11","MED14","MED16","MED17","MED21","MED26","MED30","MED4","MED8","METAP2","METTL14","MEX3A","MIOS","MIPEP","MIS18BP1","MLLT6","MMS19","MMS22L","MNAT1","MPHOSPH10","MPHOSPH6","MRPL10","MRPL16","MRPL20","MRPL24","MRPL27","MRPL3","MRPL32","MRPL34","MRPL36","MRPL38","MRPL39","MRPL4","MRPL41","MRPL49","MRPL51","MRPL54","MRPL9","MRPS10","MRPS16","MRPS17","MRPS21","MRPS23","MRPS25","MRPS26","MRPS30","MRPS33","MRPS35","MRPS5","MRPS7","MSL1","MSRB1","MTHFD1","MTOR","MVK","MYBL2","MYC","MYCBP","NAA10","NAA15","NAA20","NAA25","NAA30","NAA35","NAA50","NACA","NAF1","NAGLU","NARS","NARS2","NCAPD2","NCAPH2","NCKAP1","NDC1","NDUFA3","NDUFA6","NDUFAB1","NDUFAF3","NDUFAF7","NDUFB4","NDUFB8","NDUFS3","NELFA","NELFE","NFATC2IP","NFS1","NFYB","NFYC","NHLRC2","NHP2","NKAP","NLE1","NMD3","NOB1","NOC3L","NOL10","NOL11","NOL12","NOL6","NOL7","NOL8","NOLC1","NOM1","NOP16","NOP9","NPLOC4","NPM1","NRBP1","NSA2","NSMCE2","NSUN4","NUB1","NUBP2","NUDC","NUDT15","NUFIP1","NUP133","NUP153","NUP160","NUP35","NUP43","NUP54","NUP85","NVL","OGFOD1","OIP5","OPA1","ORC6","OSGEP","OSTC","PABPC4","PABPN1","PAF1","PALB2","PAM16","PAXBP1","PCBP1","PCNX3","PDAP1","PDCD11","PDCD6","PDCD6IP","PDHA1","PDRG1","PELP1","PES1","PET117","PEX19","PFDN2","PFDN6","PFN1","PGAM1","PGD","PGPEP1","PGS1","PHB2","PHF12","PI4KA","PITRM1","PLEKHN1","PLK1","PMF1","PMPCA","PNKP","PNN","PNO1","POGLUT3","POGZ","POLA1","POLD1","POLG2","POLL","POLR2G","POLR2I","POLR3B","POLR3E","POLR3F","POLR3K","POP1","POP4","POP7","PPA1","PPA2","PPAN","PPIA","PPIL2","PPME1","PPP1R15B","PPP1R37","PPP2CA","PPP2R1A","PPP2R3C","PPP6C","PPRC1","PRDM4","PRELID1","PRELID3B","PRKCA","PRORP","PRPF19","PRPF3","PRPF31","PRPF39","PRPF4","PRPF4B","PRPF8","PRRC2A","PSMA3","PSMB2","PSMB3","PSMB5","PSMC1","PSMC5","PSMD14","PSMD4","PSME1","PSME2","PSMG2","PTCD3","PTEN","PTGR2","PTPMT1","PTPN11","PXN","PYROXD1","PYURF","QRSL1","RAB4A","RAB4B","RAB6A","RABGGTA","RABGGTB","RAC1","RAC3","RAD51","RAD51C","RAD51D","RAD9A","RAE1","RAMAC","RARS","RARS2","RBBP8","RBM10","RBM15","RBM17","RBM19","RBM28","RBM33","RBM4","RBM48","RBMXL1","RBX1","RCL1","RFC2","RFC3","RFC4","RFC5","RIOK1","RMI1","RNASEH2C","RNF113A","RNF14","RNPC3","RPA1","RPA2","RPAP2","RPAP3","RPF1","RPIA","RPL10","RPL10A","RPL17","RPL18","RPL18A","RPL23","RPL23A","RPL24","RPL26","RPL27A","RPL28","RPL30","RPL32","RPL35A","RPL37A","RPL4","RPL41","RPL6","RPL7","RPL9","RPLP0","RPP14","RPP30","RPP40","RPS12","RPS13","RPS18","RPS19BP1","RPS2","RPS21","RPS27","RPS27A","RPS28","RPS3","RPS3A","RPS4X","RPS6","RPS7","RPUSD3","RPUSD4","RRP12","RRP7A","RRP9","RRS1","RSL24D1","RTCB","RTEL1","RTRAF","RTTN","RUVBL1","RUVBL2","SARS2","SART1","SART3","SASS6","SBNO1","SCAF1","SCAP","SCD","SDAD1","SDC1","SDHAF2","SEC61G","SEH1L","SEPHS2","SEPSECS","SETD1A","SETD5","SETDB1","SF3B4","SF3B5","SHC1","SHOC2","SHQ1","SKA3","SKP1","SLBP","SLC1A5","SLC2A8","SLC39A7","SLC39A9","SLC7A6OS","SMC1A","SMC5","SMC6","SMG5","SMNDC1","SNAPC2","SNAPC3","SNAPC5","SNRNP200","SNRNP27","SNRNP35","SNRNP40","SNRNP48","SNRPB","SNRPC","SNRPD1","SNRPD3","SOD2","SP1","SPATA5L1","SPCS3","SPG7","SPRTN","SPTSSA","SRA1","SRBD1","SRF","SRP14","SRP68","SRP9","SRPRB","SRRM1","SRRM2","SRSF1","SRSF6","SRSF7","SSBP3","SSU72","STIL","STRAP","STRIP1","STX5","STXBP4","SUDS3","SUGT1","SUPT16H","SUPT20H","SURF6","SYMPK","SYS1","TACC3","TADA1","TADA2B","TADA3","TAF10","TAF12","TAF1B","TAF1C","TAF2","TAF5","TAF6","TAF7","TAF8","TAMM41","TARS","TARS2","TAZ","TBCA","TBCB","TBP","TBPL1","TCERG1","TCOF1","TEAD3","TERF2","TEX10","TFAM","TFB1M","TFDP1","TFRC","THAP1","THAP11","THOC1","THOC2","THOC3","THOC5","THOC6","THOC7","THRAP3","TIMM10","TIMM13","TIMM23B","TIMM8A","TIMM9","TINF2","TM7SF2","TMED10","TMEM127","TMEM242","TMSB10","TMX2","TNPO3","TNRC6A","TOMM40","TOP3A","TOPBP1","TP53I13","TP53RK","TPRKB","TPX2","TRA2B","TRAIP","TRAPPC11","TRAPPC3","TRAPPC4","TRAPPC5","TRAPPC8","TRIAP1","TRMT6","TRNT1","TSEN54","TSFM","TSR2","TTC1","TTC4","TTI1","TUBA1B","TUBB","TUBD1","TUBE1","TUBG1","TUBGCP4","TXNL4B","UBAP1","UBE2I","UBE2L3","UBE3C","UBQLN4","UBR5","UCHL5","UFL1","UFM1","UHRF1","UMPS","UPF2","UQCC2","URB2","URI1","URM1","USP10","USP14","USP8","USP9X","UTP11","UTP15","UTP18","UTP20","UTP23","UXS1","UXT","VARS","VARS2","VPS29","VPS35","VPS41","VPS54","WARS","WBP1","WDFY3","WDHD1","WDR1","WDR12","WDR18","WDR26","WDR33","WDR43","WDR46","WDR5","WDR70","WDR75","WDR77","WDR83OS","WTAP","XPO1","XPO5","XRCC2","XRCC5","XRCC6","XRN2","YARS","YARS2","YEATS2","YTHDC1","ZBTB17","ZC3H4","ZCCHC9","ZDHHC7","ZFC3H1","ZNF236","ZNF720","ZNF787","ZNHIT1","ZNHIT6"],"x":[0.809,0.286,0.044,0.203,0.647,0.709,0.784,0.297,0.72,0.298,0.192,0.23,0.673,0.714,0.472,0.349,0.178,0.225,0.193,0.579,0.187,0.288,0.336,0.396,0.687,0.32,0.61,0.32,0.649,0.404,0.794,0.11,0.274,0.183,0.404,0.339,0.098,0.123,0.111,0.147,0.18,0.5,0.091,0.112,0.65,0.125,0.545,0.758,0.742,0.366,0.048,0.693,0.136,0.18,0.41,0.164,0.686,0.238,0.564,0.778,0.151,0.738,0.209,0.07,0.693,0.675,0.691,0.058,0.334,0.843,0.646,0.423,0.832,0.623,0.392,0.194,0.06,0.572,0.072,0.827,0.617,0.124,0.505,0.099,0.102,0.092,0.174,0.135,0.101,0.203,0.883,0.047,0.274,0.226,0.446,0.141,0.105,0.158,0.051,0.262,0.262,0.381,0.346,0.7,0.315,0.706,0.385,0.741,0.126,0.385,0.193,0.263,0.643,0.465,0.814,0.488,0.115,0.826,0.415,0.716,0.277,0.255,0.564,0.274,0.516,0.637,0.32,0.314,0.485,0.449,0.3,0.376,0.784,0.089,0.28,0.314,0.334,0.258,0.171,0.227,0.636,0.15,0.457,0.124,0.293,0.054,0.473,0.235,0.635,0.103,0.269,0.164,0.063,0.779,0.302,0.618,0.727,0.195,0.137,0.233,0.304,0.571,0.352,0.206,0.054,0.054,0.039,0.174,0.792,0.06,0.051,0.104,0.351,0.292,0.812,0.151,0.173,0.218,0.609,0.057,0.153,0.637,0.117,0.117,0.592,0.057,0.665,0.305,0.722,0.691,0.654,0.741,0.238,0.15,0.744,0.684,0.558,0.043,0.463,0.04,0.196,0.572,0.279,0.113,0.199,0.032,0.039,0.033,0.095,0.054,0.06,0.078,0.059,0.48,0.24,0.327,0.264,0.343,0.743,0.158,0.314,0.185,0.416,0.715,0.194,0.243,0.377,0.224,0.32,0.522,0.113,0.217,0.47,0.032,0.377,0.44,0.223,0.474,0.068,0.095,0.111,0.104,0.125,0.138,0.667,0.767,0.142,0.088,0.402,0.044,0.556,0.048,0.695,0.735,0.7,0.187,0.151,0.257,0.582,0.103,0.204,0.279,0.058,0.254,0.153,0.068,0.119,0.112,0.106,0.158,0.794,0.656,0.558,0.048,0.054,0.721,0.052,0.056,0.134,0.644,0.069,0.328,0.629,0.07,0.102,0.17,0.058,0.239,0.221,0.217,0.526,0.589,0.035,0.771,0.685,0.613,0.699,0.053,0.272,0.458,0.225,0.12,0.241,0.391,0.286,0.369,0.634,0.436,0.314,0.173,0.751,0.085,0.54,0.33,0.42,0.138,0.755,0.477,0.078,0.093,0.086,0.291,0.057,0.133,0.374,0.403,0.354,0.416,0.448,0.745,0.215,0.708,0.563,0.386,0.126,0.104,0.064,0.634,0.052,0.133,0.171,0.081,0.49,0.428,0.681,0.287,0.471,0.657,0.553,0.709,0.175,0.147,0.127,0.055,0.062,0.251,0.258,0.045,0.738,0.172,0.876,0.161,0.245,0.17,0.053,0.741,0.237,0.081,0.058,0.059,0.085,0.053,0.147,0.054,0.318,0.723,0.092,0.762,0.178,0.21,0.806,0.168,0.331,0.473,0.143,0.182,0.13,0.206,0.2,0.067,0.061,0.053,0.361,0.055,0.048,0.445,0.067,0.045,0.099,0.628,0.213,0.696,0.404,0.758,0.142,0.123,0.556,0.14,0.12,0.047,0.083,0.193,0.215,0.597,0.181,0.145,0.147,0.457,0.049,0.104,0.459,0.127,0.468,0.246,0.062,0.271,0.289,0.592,0.614,0.532,0.215,0.239,0.471,0.538,0.48,0.197,0.455,0.286,0.411,0.441,0.623,0.758,0.657,0.13,0.237,0.262,0.186,0.652,0.388,0.42,0.731,0.158,0.718,0.608,0.22,0.157,0.071,0.875,0.045,0.63,0.329,0.385,0.306,0.424,0.284,0.747,0.205,0.799,0.081,0.609,0.331,0.804,0.337,0.342,0.49,0.075,0.079,0.138,0.847,0.138,0.183,0.047,0.048,0.076,0.043,0.074,0.062,0.056,0.058,0.139,0.045,0.086,0.055,0.06,0.323,0.235,0.274,0.343,0.048,0.34,0.429,0.604,0.224,0.143,0.729,0.228,0.174,0.258,0.108,0.5,0.246,0.268,0.149,0.057,0.208,0.849,0.199,0.139,0.433,0.367,0.424,0.243,0.206,0.391,0.076,0.154,0.457,0.647,0.384,0.043,0.639,0.725,0.163,0.125,0.054,0.043,0.372,0.458,0.08,0.709,0.257,0.742,0.693,0.268,0.662,0.042,0.231,0.162,0.484,0.765,0.205,0.132,0.071,0.553,0.14,0.078,0.347,0.871,0.122,0.116,0.604,0.171,0.051,0.065,0.181,0.437,0.148,0.383,0.054,0.051,0.066,0.403,0.768,0.052,0.581,0.331,0.677,0.391,0.257,0.171,0.5,0.805,0.449,0.43,0.547,0.106,0.12,0.595,0.548,0.055,0.078,0.053,0.639,0.063,0.236,0.057,0.397,0.049,0.056,0.038,0.096,0.052,0.071,0.2,0.211,0.727,0.848,0.358,0.179,0.622,0.468,0.789,0.625,0.67,0.396,0.224,0.519,0.544,0.252,0.784,0.166,0.202,0.275,0.286,0.19,0.327,0.649,0.575,0.12,0.448,0.12,0.298,0.236,0.566,0.377,0.323,0.097,0.051,0.559,0.612,0.324,0.826,0.18,0.043,0.146,0.143,0.23,0.227,0.051,0.672,0.53,0.163,0.425,0.346,0.156,0.088,0.05,0.086,0.048,0.221,0.027,0.032,0.02,0.024,0.029,0.019,0.021,0.063,0.041,0.02,0.232,0.033,0.024,0.022,0.023,0.032,0.699,0.02,0.02,0.039,0.024,0.052,0.052,0.123,0.051,0.045,0.042,0.057,0.055,0.107,0.058,0.051,0.058,0.046,0.053,0.044,0.047,0.042,0.3,0.468,0.056,0.059,0.112,0.039,0.086,0.312,0.489,0.375,0.294,0.133,0.141,0.754,0.167,0.05,0.176,0.592,0.223,0.363,0.738,0.045,0.08,0.691,0.219,0.208,0.826,0.692,0.217,0.454,0.688,0.149,0.102,0.743,0.472,0.138,0.329,0.225,0.116,0.671,0.261,0.585,0.519,0.122,0.155,0.191,0.205,0.144,0.336,0.049,0.119,0.132,0.059,0.285,0.419,0.692,0.185,0.045,0.113,0.063,0.096,0.558,0.65,0.13,0.407,0.76,0.769,0.805,0.18,0.11,0.324,0.286,0.129,0.239,0.233,0.228,0.475,0.155,0.389,0.171,0.573,0.142,0.172,0.381,0.823,0.38,0.559,0.555,0.575,0.171,0.563,0.052,0.131,0.152,0.685,0.537,0.436,0.264,0.26,0.103,0.245,0.112,0.267,0.132,0.367,0.306,0.253,0.681,0.115,0.182,0.519,0.778,0.149,0.217,0.284,0.519,0.103,0.861,0.163,0.044,0.198,0.634,0.343,0.585,0.16,0.307,0.302,0.203,0.479,0.161,0.787,0.206,0.751,0.142,0.214,0.087,0.693,0.267,0.138,0.829,0.704,0.728,0.604,0.293,0.138,0.241,0.233,0.26,0.806,0.18,0.296,0.466,0.292,0.144,0.268,0.441,0.157,0.232,0.632,0.249,0.305,0.681,0.733,0.138,0.244,0.531,0.05,0.193,0.84,0.261,0.274,0.298,0.793,0.796,0.157,0.242,0.475,0.237,0.198,0.677,0.588,0.253,0.629,0.747,0.527,0.544,0.255,0.706,0.163,0.494,0.061,0.063,0.249,0.499,0.475,0.264,0.603,0.085,0.046,0.103,0.048,0.051,0.569,0.176,0.035,0.451,0.479,0.304,0.613,0.494,0.545,0.756,0.46,0.258,0.369,0.034,0.201,0.519,0.075,0.063,0.064,0.371,0.106,0.062,0.401,0.75,0.219,0.145,0.638,0.795,0.206,0.22,0.328,0.332,0.381,0.204,0.125,0.656,0.44,0.05,0.106,0.326,0.055,0.467,0.107,0.418,0.065],"y":[-0.009,-0.01,0.888,0.637,0.073,-0.075,0.108,0.37,0.137,0.544,0.151,0.629,0.046,0.121,0.253,0.554,0.24,0.148,0.145,0.188,0.199,-0.011,0.166,0.173,0.066,0.368,0.158,0.189,-0.113,0.205,0.086,0.8,0.477,0.372,0.5,0.565,0.857,0.858,0.864,0.825,0.826,0.367,0.383,0.571,0.079,0.092,0.119,0.12,0.003,0.431,0.959,0.112,0.426,0.305,0.472,0.619,0.026,0.616,0.012,0.071,0.595,0.086,0.534,0.924,-0.069,0.159,0.186,0.899,0.182,-0.004,0.173,0.281,0.011,-0.12,0.042,0.542,0.7,0.405,0.868,-0.018,0.325,0.595,-0.19,0.673,0.652,0.694,0.714,0.644,0.73,0.511,0.069,0.937,0.446,0.38,0.389,0.879,0.883,0.558,0.918,0.543,0.353,0.409,0.532,-0.086,-0.117,-0.136,-0.067,0.096,0.836,0.015,0.718,0.279,-0.033,0.101,0.039,0.055,0.8,0.015,0.224,0.063,0.656,-0.041,0.167,0.393,0.421,0.005,0.577,0.558,0.392,0.201,0.129,0.282,0.013,0.353,0.308,0.599,0.584,0.505,0.577,0.394,0.067,0.731,0.217,0.529,0.513,0.162,0.304,0.544,0.187,0.662,0.501,0.579,0.823,0.33,0.389,-0.01,0.183,0.621,0.581,0.528,-0.012,0.149,0.047,0.513,0.928,0.812,0.944,0.839,0.058,0.93,0.904,0.231,0.295,0.771,0.11,0.718,0.824,-0.188,0.226,0.902,0.714,-0.053,0.685,0.888,0.181,0.944,0.128,0.278,0.131,0.055,-0.098,-0.078,0.732,0.616,0.154,-0.215,0.227,0.948,0.245,0.858,-0.082,0.171,0.181,0.41,0.809,0.968,0.955,0.945,0.881,0.914,0.879,0.908,0.917,0.476,0.59,0.187,0.838,0.394,-0.095,0.521,0.243,0.717,0.349,0.098,0.738,0.675,0.535,0.346,0.109,0.006,0.775,0.519,0.052,0.869,0.367,0.24,0.082,0.28,0.824,0.907,0.901,0.896,0.878,0.739,-0.017,0.155,0.782,0.843,0.101,0.907,0.107,0.879,0.086,0.013,0.011,-0.087,0.56,0.238,0.402,0.762,0.223,0.492,0.864,0.552,0.849,-0.228,0.861,0.629,0.677,0.701,-0.089,-0.036,0.213,0.952,0.866,0.112,0.831,0.929,0.698,0.126,0.92,0.422,0.267,0.866,0.76,0.101,0.905,0.43,0.36,0.08,0.088,0.032,0.914,0.038,0.127,-0.07,0.168,0.865,0.374,0.09,0.664,0.453,0.69,0.182,0.437,0.471,0.273,0.131,0.23,0.723,0.029,0.032,0.165,0.063,0.091,0.841,0.072,0.286,0.778,0.894,0.888,0.318,0.932,0.674,0.323,0.247,0.292,0.298,0.249,-0.106,0.48,0.15,0.063,0.099,0.756,0.816,0.892,0.12,0.934,0.817,0.305,0.77,0.246,0.258,0.078,0.19,0.04,0.029,-0.028,0.409,0.634,0.789,0.677,0.921,0.82,0.378,0.32,0.9,-0.011,0.688,0.113,0.591,-0.0,0.642,0.933,0.093,0.655,0.859,0.864,0.888,0.849,0.939,0.377,0.924,0.34,0.093,0.85,0.049,0.051,0.448,0.092,0.676,0.55,0.341,0.831,0.122,0.899,0.454,0.624,0.927,0.85,0.877,0.154,0.848,0.883,0.387,0.897,0.935,0.838,0.129,0.403,0.111,0.295,-0.045,0.739,0.583,0.088,0.653,0.508,0.944,0.79,0.694,0.66,0.249,0.782,0.768,0.674,0.426,0.767,0.887,0.356,0.683,0.424,0.697,0.756,0.551,0.59,0.316,0.221,0.318,0.59,0.618,0.485,0.34,0.287,0.713,0.197,0.579,0.481,0.157,0.102,0.035,0.058,0.315,0.142,0.689,0.373,0.01,0.395,0.085,0.073,0.542,-0.039,0.07,0.523,0.835,0.739,-0.002,0.887,0.157,0.199,0.503,-0.127,0.147,0.646,0.172,0.736,0.108,0.762,0.354,0.584,-0.069,0.667,0.63,0.005,0.783,-0.166,0.182,-0.041,0.701,0.771,0.945,0.843,0.821,0.942,0.871,0.929,0.896,0.922,0.357,0.962,0.746,0.906,0.907,0.177,0.793,0.446,0.426,0.934,-0.301,0.092,0.082,0.217,0.679,0.056,0.323,0.512,0.484,0.782,0.004,0.024,0.661,0.566,0.94,0.267,0.035,0.664,0.704,0.308,0.395,0.318,0.483,0.758,0.203,0.904,0.252,0.296,0.127,0.256,0.952,0.167,-0.141,0.153,0.718,0.842,0.949,0.372,0.302,0.819,0.07,0.403,0.071,-0.013,0.473,0.072,0.938,0.227,0.275,0.044,-0.128,0.09,0.792,0.797,0.257,0.585,0.92,-0.028,0.02,0.889,0.771,0.119,0.362,0.914,0.904,0.706,0.056,0.54,0.137,0.896,0.941,0.864,0.246,0.008,0.93,-0.076,0.556,0.116,0.466,0.178,0.183,-0.031,0.042,0.649,0.612,0.117,0.865,0.864,0.18,0.121,0.722,0.897,0.881,0.104,0.862,0.526,0.865,0.444,0.917,0.933,0.932,0.88,0.907,0.897,0.607,0.691,0.006,-0.016,-0.095,0.275,0.369,0.154,-0.042,0.139,0.104,0.365,0.575,0.175,-0.048,-0.044,0.033,0.782,0.712,0.035,0.616,0.736,0.406,-0.038,0.177,0.793,0.382,0.808,0.619,0.71,0.231,-0.135,0.457,0.743,0.938,0.172,0.055,0.045,-0.022,0.501,0.954,0.684,0.779,0.598,0.386,0.799,0.123,0.199,0.792,0.06,0.283,0.84,0.912,0.915,0.682,0.933,0.274,0.908,0.94,0.944,0.964,0.942,0.973,0.975,0.952,0.957,0.953,0.395,0.948,0.943,0.973,0.939,0.956,-0.061,0.98,0.971,0.952,0.915,0.923,0.929,0.802,0.875,0.928,0.882,0.911,0.91,0.845,0.043,0.96,0.899,0.928,0.933,0.739,0.908,0.942,0.583,0.2,0.91,0.917,0.736,0.97,0.895,0.235,-0.052,0.217,0.051,0.778,0.752,0.122,0.854,0.885,0.317,0.396,0.624,-0.178,0.099,0.942,0.627,0.069,0.792,0.522,-0.029,0.084,0.61,0.301,-0.06,0.779,0.878,-0.065,-0.21,-0.042,0.634,-0.065,0.663,-0.045,0.632,0.399,0.151,0.82,0.489,-0.085,0.49,0.901,0.598,0.69,0.256,-0.026,0.855,0.509,0.541,0.208,0.723,0.857,0.731,0.918,0.887,0.065,0.016,0.584,0.553,0.064,0.017,-0.017,-0.083,0.711,0.15,0.382,0.845,0.274,0.256,0.286,0.107,0.396,0.193,0.788,0.037,0.24,0.688,0.577,-0.032,0.408,0.158,0.194,0.21,0.685,0.176,0.921,0.614,0.723,0.118,0.33,0.195,-0.015,0.748,0.741,0.396,0.669,0.648,0.709,0.639,0.643,0.689,0.177,0.663,0.624,0.221,0.003,0.789,0.119,-0.073,-0.013,0.004,0.038,0.702,0.958,0.789,0.154,0.381,-0.165,0.802,-0.134,0.237,0.752,0.274,0.687,0.03,0.372,0.082,0.415,0.614,0.911,0.036,0.486,0.677,0.13,0.241,0.138,0.425,0.277,0.666,0.563,0.296,0.553,0.08,0.677,0.397,0.484,0.647,0.648,0.41,0.264,0.352,0.056,0.221,0.657,0.268,0.152,-0.079,0.827,0.182,0.175,0.924,0.326,-0.024,0.476,0.382,0.389,0.019,0.077,0.176,0.445,0.094,0.606,0.477,-0.315,0.186,0.697,0.185,-0.125,0.372,0.368,0.324,0.057,0.664,0.255,0.88,0.824,0.336,0.155,0.031,0.414,0.124,0.888,0.923,0.681,0.923,0.916,0.129,0.694,0.897,0.196,0.253,0.239,0.286,0.093,0.391,0.225,-0.039,0.502,0.398,0.962,0.498,0.027,0.554,0.922,0.88,0.328,0.813,0.921,0.402,0.034,0.017,0.718,0.15,-0.019,0.7,0.569,0.239,0.635,0.382,0.167,0.55,0.145,0.264,0.935,0.563,0.521,0.798,0.197,0.81,-0.047,0.859]}</script>
 <script>
 document.querySelectorAll(".copy").forEach(function (b) {
   b.addEventListener("click", function () {
     var t = document.getElementById(b.dataset.target).innerText;
     navigator.clipboard.writeText(t).then(function () {
-      b.textContent = "Copied";
-      setTimeout(function () { b.textContent = "Copy"; }, 1600);
+      b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1600);
     });
   });
 });
+
+(function () {
+  var el = document.getElementById("score-data"), cv = document.getElementById("score-plot");
+  if (!el || !cv || !cv.getContext) return;
+  var D = JSON.parse(el.textContent), N = D.x.length, ctx = cv.getContext("2d");
+  var range = document.getElementById("tau"), reset = document.getElementById("tau-reset");
+  var out = document.getElementById("score-out"), find = document.getElementById("find"), msg = document.getElementById("find-msg");
+  var ENC = [["SE-600M", "#3C5488", [10, 5]], ["Tahoe-x1", "#5BACBF", []], ["scGPT", "#C75B4A", [2, 4]]];
+  var INK = "#1b1d21", MUTED = "#5d6470", SANS = '"Source Sans 3", system-ui, sans-serif';
+  var W = 0, H = 0, m = { l: 58, r: 14, t: 12, b: 52 };
+  var x0 = -0.02, x1 = 1, y0 = -0.42, y1 = 1.12;
+  var tau = D.tau, hover = -1, pick = -1, drag = false, moved = false, px0 = 0;
+  var idx = {}; D.names.forEach(function (n, i) { idx[n.toUpperCase()] = i; });
+  var MARK = [["RPL6", 0.15, 0.06], ["SNAPC5", 0.13, -0.11]];
+  var dl = document.getElementById("genes");
+  D.names.slice().sort().forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+
+  function X(v) { return m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r); }
+  function Y(v) { return H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b); }
+  function invX(p) { return x0 + (p - m.l) / (W - m.l - m.r) * (x1 - x0); }
+  function f2(v) { return (v < 0 ? "−" : "") + Math.abs(v).toFixed(2); }
+  function font(px, w, it) { ctx.font = (it ? "italic " : "") + (w || 400) + " " + px + "px " + SANS; }
+
+  function stats() {
+    var na = 0, sa = 0, sr = 0;
+    for (var i = 0; i < N; i++) { if (D.x[i] <= tau) { na++; sa += D.y[i]; } else { sr += D.y[i]; } }
+    var t = "At a threshold of " + tau.toFixed(2) + ", " + na + " of " + N + " predictions are accepted (" + Math.round(100 * na / N) + "%). ";
+    if (na === 0) t += "The mean PDC of the rejected predictions is " + f2(sr / N) + ".";
+    else if (na === N) t += "Their mean PDC is " + f2(sa / N) + ".";
+    else t += "Their mean PDC is " + f2(sa / na) + ", and the mean PDC of the rejected predictions is " + f2(sr / (N - na)) + ".";
+    out.textContent = t;
+  }
+
+  function label(i, dx, dy, strong) {
+    var x = X(D.x[i]), y = Y(D.y[i]), small = W < 520, fs = small ? 13 : 15;
+    var lx = dx !== null ? X(D.x[i] + dx) : x + 14, ly = dx !== null ? Y(D.y[i] + dy) : y - 14;
+    var name = D.names[i], sub = (D.x[i] <= tau ? "accepted" : "rejected") + (strong ? "" : ", score " + D.x[i].toFixed(2) + ", PDC " + f2(D.y[i]));
+    font(fs, 600, true); var w1 = ctx.measureText(name).width; font(fs, 400); var w2 = ctx.measureText(sub).width;
+    var bw = Math.max(w1, w2);
+    if (dx === null) {                                  // a looked-up or pointed-at gene: keep the label inside the plot
+      if (lx + bw + 8 > W - m.r) lx = x - 14 - bw;
+      if (ly - fs < m.t + 2) ly = y + 26;
+      ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillRect(lx - 5, ly - fs - 2, bw + 10, 2 * fs + 12);
+      ctx.strokeStyle = "#c9ccd1"; ctx.lineWidth = 1; ctx.strokeRect(lx - 5 + 0.5, ly - fs - 2 + 0.5, bw + 10, 2 * fs + 12);
+    } else {
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lx - 4, ly - 4); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(x, y, strong ? 7 : 6, 0, 6.2832);
+    ctx.fillStyle = strong ? "#ffcb05" : "#ffffff"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    font(fs, 600, true); ctx.fillStyle = INK; ctx.fillText(name, lx, ly);
+    font(fs, 400); ctx.fillStyle = MUTED; ctx.fillText(sub, lx, ly + fs + 3);
+  }
+
+  function draw() {
+    if (!W) return;
+    var small = W < 520, fs = small ? 12.5 : 14.5, i, k;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(91,172,191,0.10)"; ctx.fillRect(m.l, m.t, Math.max(0, X(tau) - m.l), H - m.t - m.b);
+    ctx.lineWidth = 1; ctx.strokeStyle = "#e8eaed";
+    [0, 0.4, 0.8].forEach(function (v) { ctx.beginPath(); ctx.moveTo(m.l, Math.round(Y(v)) + 0.5); ctx.lineTo(W - m.r, Math.round(Y(v)) + 0.5); ctx.stroke(); });
+    var r = small ? 2 : 2.7;
+    for (i = 0; i < N; i++) {
+      ctx.beginPath(); ctx.arc(X(D.x[i]), Y(D.y[i]), r, 0, 6.2832);
+      ctx.fillStyle = D.x[i] <= tau ? "rgba(47,133,152,0.85)" : "rgba(176,180,186,0.8)"; ctx.fill();
+    }
+    ENC.forEach(function (e) {
+      var t = D.trend[e[0]]; ctx.beginPath();
+      for (k = 0; k < t.x.length; k++) { if (k) ctx.lineTo(X(t.x[k]), Y(t.y[k])); else ctx.moveTo(X(t.x[k]), Y(t.y[k])); }
+      ctx.strokeStyle = e[1]; ctx.lineWidth = small ? 2 : 2.6; ctx.setLineDash(e[2]); ctx.stroke(); ctx.setLineDash([]);
+    });
+    // axes
+    ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(m.l + 0.5, m.t); ctx.lineTo(m.l + 0.5, H - m.b + 0.5); ctx.lineTo(W - m.r, H - m.b + 0.5); ctx.stroke();
+    font(fs); ctx.fillStyle = "#3c4047"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+      ctx.beginPath(); ctx.moveTo(Math.round(X(v)) + 0.5, H - m.b); ctx.lineTo(Math.round(X(v)) + 0.5, H - m.b + 5); ctx.stroke();
+      ctx.fillText(String(v), X(v), H - m.b + 8);
+    });
+    ctx.fillStyle = INK;
+    ctx.fillText(small ? "confidence score" : "confidence score (distance from the prediction to the nearest training response)", (m.l + W - m.r) / 2, H - m.b + 29);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = "#3c4047";
+    [[-0.4, "\u22120.4"], [0, "0"], [0.4, "0.4"], [0.8, "0.8"]].forEach(function (t) {
+      ctx.beginPath(); ctx.moveTo(m.l - 5, Math.round(Y(t[0])) + 0.5); ctx.lineTo(m.l, Math.round(Y(t[0])) + 0.5); ctx.stroke();
+      ctx.fillText(t[1], m.l - 8, Y(t[0]));
+    });
+    ctx.save(); ctx.translate(small ? 11 : 14, (m.t + H - m.b) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center"; ctx.fillStyle = INK; ctx.fillText("held-out PDC", 0, 0); ctx.restore();
+    // legend
+    var lx = W - m.r - (small ? 104 : 190), ly = m.t + 10;
+    ENC.forEach(function (e, j) {
+      var y = ly + j * (fs + 7);
+      ctx.strokeStyle = e[1]; ctx.lineWidth = 2.6; ctx.setLineDash(e[2]); ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx + 30, y); ctx.stroke(); ctx.setLineDash([]);
+      font(fs); ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(e[0] + (small ? "" : " (ρ = " + f2(D.trend[e[0]].rho) + ")"), lx + 38, y);
+    });
+    // threshold
+    var tx = Math.round(X(tau)) + 0.5;
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(tx, m.t); ctx.lineTo(tx, H - m.b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(tx - 7, H - m.b); ctx.lineTo(tx + 7, H - m.b); ctx.lineTo(tx, H - m.b - 11); ctx.closePath(); ctx.fill();
+    font(fs, 600); ctx.textBaseline = "alphabetic";
+    var tl = "threshold " + tau.toFixed(2), tw = ctx.measureText(tl).width;
+    if (tx + 10 + tw > W - m.r) { ctx.textAlign = "right"; ctx.fillText(tl, tx - 10, H - m.b - 14); }
+    else { ctx.textAlign = "left"; ctx.fillText(tl, tx + 10, H - m.b - 14); }
+    // the two example genes, then a looked-up or pointed-at gene
+    MARK.forEach(function (g) { var j = idx[g[0]]; if (j !== undefined && j !== pick && j !== hover) label(j, g[1], g[2], true); });
+    if (pick >= 0 && pick !== hover) label(pick, null, null, false);
+    if (hover >= 0) label(hover, null, null, false);
+  }
+
+  function setTau(v) {
+    tau = Math.min(0.9, Math.max(0, v)); range.value = tau; stats(); draw();
+  }
+  function nearest(px, py, lim) {
+    var best = -1, bd = lim * lim;
+    for (var i = 0; i < N; i++) { var dx = X(D.x[i]) - px, dy = Y(D.y[i]) - py, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  function pos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function size() {
+    var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+    m.l = W < 520 ? 46 : 58; draw();
+  }
+
+  cv.addEventListener("pointerdown", function (e) { var p = pos(e); drag = true; moved = false; px0 = p[0]; try { cv.setPointerCapture(e.pointerId); } catch (err) {} });
+  cv.addEventListener("pointermove", function (e) {
+    var p = pos(e);
+    if (drag) { if (Math.abs(p[0] - px0) > 4) moved = true; if (moved) { hover = -1; setTau(invX(p[0])); } return; }
+    var h = nearest(p[0], p[1], 12);
+    cv.style.cursor = h >= 0 ? "pointer" : (Math.abs(p[0] - X(tau)) < 9 ? "ew-resize" : "default");
+    if (h !== hover) { hover = h; draw(); }
+  });
+  cv.addEventListener("pointerup", function (e) {
+    var p = pos(e);
+    if (drag && !moved) { pick = nearest(p[0], p[1], 18); if (pick >= 0) { find.value = D.names[pick]; msg.textContent = ""; } draw(); }
+    drag = false;
+  });
+  cv.addEventListener("pointercancel", function () { drag = false; });
+  cv.addEventListener("pointerleave", function () { if (hover !== -1) { hover = -1; draw(); } });
+  range.addEventListener("input", function () { setTau(parseFloat(range.value)); });
+  reset.addEventListener("click", function () { setTau(D.tau); });
+  function lookup() {
+    var q = find.value.trim().toUpperCase();
+    if (!q) { pick = -1; msg.textContent = ""; draw(); return; }
+    if (idx[q] !== undefined) { pick = idx[q]; msg.textContent = ""; draw(); }
+    else { msg.textContent = "Not among the " + N + " held-out knockdowns."; }
+  }
+  find.addEventListener("change", lookup);
+  find.addEventListener("input", function () { if (idx[find.value.trim().toUpperCase()] !== undefined || !find.value.trim()) lookup(); });
+
+  range.value = tau; stats();
+  if (window.ResizeObserver) new ResizeObserver(size).observe(cv); else window.addEventListener("resize", size);
+  size();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+})();
 </script>
 </body>
 </html>
