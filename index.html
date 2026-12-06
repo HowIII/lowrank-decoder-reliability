@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A low-rank decoder bottleneck bounds reliability in foundation-model perturbation prediction</title>
+<meta name="description" content="NeurIPS 2026. The ST decoder's accuracy on a held-out perturbation falls with the distance from its response to the training responses; predicted-NN-distance estimates that distance from the prediction, before the experiment.">
+<meta name="author" content="Zheyu Zhang, Yuanhao Huang, Fan Feng, Jie Liu">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A low-rank decoder bottleneck bounds reliability in foundation-model perturbation prediction">
+<meta property="og:description" content="NeurIPS 2026 · Zhang, Huang, Feng, Liu · University of Michigan">
+<meta property="og:url" content="https://howiii.github.io/lowrank-decoder-reliability/">
+<meta property="og:image" content="https://howiii.github.io/lowrank-decoder-reliability/static/img/fig1.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="static/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Inter"; src: url(static/fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(static/fonts/Inter-Italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(static/fonts/Inter-Medium.woff2) format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(static/fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter Display"; src: url(static/fonts/InterDisplay-SemiBold.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+
+:root {
+  --ink: #1b1d21;
+  --muted: #5d6470;
+  --faint: #8a909a;
+  --rule: #d9dbdf;
+  --accent: #00274c;
+  --code-bg: #f5f6f7;
+  --measure: 720px;
+  --wide: 960px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: #fff;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+.band { height: 4px; background: var(--accent); }
+main { padding: 0 24px 96px; }
+.col { max-width: var(--measure); margin: 0 auto; }
+.wide { max-width: var(--wide); margin: 0 auto; }
+
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(0, 39, 76, 0.28); }
+a:hover { border-bottom-color: var(--accent); }
+
+/* header */
+header { padding: 72px 0 8px; }
+.venue { font-size: 15px; font-weight: 500; color: var(--accent); margin: 0 0 16px; }
+h1 {
+  font-family: "Inter Display", "Inter", system-ui, sans-serif;
+  font-weight: 600; font-size: 40px; line-height: 1.16; letter-spacing: -0.012em;
+  margin: 0 0 28px; color: var(--ink);
+}
+.authors { font-size: 18px; margin: 0 0 6px; }
+.authors span { white-space: nowrap; margin-right: 18px; }
+.authors span:last-child { margin-right: 0; }
+.authors sup, .affil sup { font-size: 0.68em; color: var(--muted); margin-left: 1px; }
+.affil { font-size: 14.5px; color: var(--muted); line-height: 1.55; margin: 0; }
+.links {
+  display: flex; flex-wrap: wrap; gap: 6px 28px;
+  margin: 30px 0 0; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  font-size: 15px; font-weight: 500;
+}
+.links a { border-bottom: none; }
+.links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.links .k { color: var(--faint); font-weight: 400; margin-left: 6px; }
+
+/* body text */
+.abstract { margin: 26px 0 0; font-size: 15px; }
+.abstract summary { cursor: pointer; font-weight: 500; color: var(--accent); }
+.abstract p { color: #33363c; margin: 12px 0 0; }
+p.first { font-size: 19px; line-height: 1.55; margin-top: 40px; }
+h2 {
+  font-family: "Inter Display", "Inter", system-ui, sans-serif;
+  font-weight: 600; font-size: 24px; line-height: 1.25; letter-spacing: -0.005em;
+  margin: 72px 0 6px; color: var(--ink);
+}
+h2 .n { color: var(--accent); margin-right: 12px; font-variant-numeric: tabular-nums; }
+.lead { font-size: 18px; color: var(--ink); margin: 0 0 22px; }
+h3 { font-size: 15px; font-weight: 600; margin: 34px 0 6px; }
+p { margin: 0 0 16px; }
+.abstract p { color: #33363c; }
+.label {
+  font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); margin: 60px 0 10px;
+}
+em.g { font-style: italic; }
+sub, sup { line-height: 0; }
+
+/* figures */
+figure { margin: 34px auto 30px; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 14px; line-height: 1.55; color: var(--muted); margin: 14px auto 0; max-width: var(--measure); }
+figcaption b { color: var(--ink); font-weight: 600; }
+figure.wide { margin: 40px auto 36px; }
+figure.hero { margin-top: 52px; }
+figure.narrow { max-width: 620px; }
+
+/* findings list */
+.points { margin: 18px 0 0; padding: 0; list-style: none; }
+.points li { margin: 0 0 14px; padding-left: 0; }
+.points b { font-weight: 600; }
+
+/* table */
+.tablewrap { overflow-x: auto; margin: 26px 0 8px; }
+table { border-collapse: collapse; width: 100%; max-width: 620px; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 12px; text-align: right; white-space: nowrap; }
+th { font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+thead tr:first-child th { border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+thead tr:last-child th { border-bottom: 1.5px solid var(--ink); }
+td.l, th.l { text-align: left; padding-left: 0; }
+tbody td { border-bottom: 1px solid #eceef0; }
+tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+tbody tr.ref td { color: var(--muted); }
+th.grp { text-align: center; }
+.note { font-size: 14px; color: var(--muted); }
+
+/* equation */
+.eq {
+  margin: 22px 0 18px; padding: 16px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  font-size: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.eq i { font-style: italic; }
+.eq sub, .eq sup { font-size: 0.7em; }
+
+/* code */
+pre {
+  margin: 14px 0 0; padding: 16px 18px; background: var(--code-bg); border-radius: 3px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.6;
+  overflow-x: auto; color: #24272c;
+}
+.bib { position: relative; }
+.copy {
+  position: absolute; top: 10px; right: 10px;
+  font: 500 12.5px "Inter", system-ui, sans-serif; color: var(--accent);
+  background: #fff; border: 1px solid var(--rule); border-radius: 3px; padding: 4px 10px; cursor: pointer;
+}
+.copy:hover { border-color: var(--accent); }
+
+footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--muted); }
+footer p { margin: 0 0 6px; }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  header { padding-top: 44px; }
+  h1 { font-size: 29px; }
+  .authors { font-size: 16.5px; }
+  p.first { font-size: 17.5px; }
+  h2 { font-size: 21px; margin-top: 56px; }
+  .lead { font-size: 17px; }
+  .eq { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<main>
+
+<header class="col">
+  <p class="venue">NeurIPS 2026</p>
+  <h1>A low-rank decoder bottleneck bounds reliability in foundation-model perturbation prediction</h1>
+  <p class="authors">
+    <span><a href="https://howiii.github.io/">Zheyu Zhang</a><sup>1</sup></span>
+    <span>Yuanhao Huang<sup>2</sup></span>
+    <span>Fan Feng<sup>2</sup></span>
+    <span>Jie Liu<sup>1,2</sup></span>
+  </p>
+  <p class="affil">
+    <sup>1</sup>Computer Science and Engineering Division&ensp;
+    <sup>2</sup>Gilbert S. Omenn Department of Computational Medicine and Bioinformatics<br>
+    University of Michigan, Ann Arbor
+  </p>
+  <nav class="links" aria-label="Links">
+    <a href="https://arxiv.org/abs/2611.05849">Paper<span class="k">arXiv 2611.05849</span></a>
+    <a href="https://github.com/HowIII/lowrank-decoder-reliability">Code<span class="k">GitHub</span></a>
+    <a href="static/poster.pdf">Poster<span class="k">PDF</span></a>
+    <a href="#bibtex">BibTeX</a>
+  </nav>
+</header>
+
+<section class="col intro">
+  <details class="abstract">
+    <summary>Abstract</summary>
+    <p>Foundation-model predictors of perturbation response are evaluated primarily by aggregate accuracy. Using their predictions to prioritize experiments requires assessing each prediction&rsquo;s reliability. We audit the state-transition (ST) decoder used in STATE across three encoders (SE-600M, scGPT, and Tahoe-x1) and four cell lines under CRISPRi. The decoder&rsquo;s first attention layer has a low-rank output. Projecting this output onto 4&ndash;32 fixed directions estimated from training activations preserves mean per-perturbation Pearson delta correlation (PDC). This low-rank attention bottleneck bounds the decoder&rsquo;s reliability by distance to training responses: PDC declines as the cosine distance from a perturbation&rsquo;s observed response to its nearest training response increases. We propose predicted-NN-distance, the cosine distance from a predicted response to its nearest training response, as a per-prediction confidence score. The score has a mean absolute Spearman correlation of 0.81 with PDC, close to the 0.88 obtained with the observed response. Thresholds calibrated on this score transfer across encoders and cell lines, and the score remains predictive of PDC for drug perturbations.</p>
+  </details>
+
+  <p class="first">Take two CRISPRi knockdowns in HepG2, a human liver cell line, both held out from training. With each of three foundation-model encoders, the state-transition (ST) decoder of STATE predicts the response to <em class="g">RPL6</em> well and the response to <em class="g">SNAPC5</em> poorly. <em class="g">RPL6</em> encodes a ribosomal protein, and knockdowns of other ribosomal genes in the training data produce similar responses. The <em class="g">SNAPC5</em> response lies far from every training response.</p>
+  <p>Someone deciding which experiment to run sees only the two predictions. This paper looks at how to tell them apart before the experiment, and at why the decoder behaves this way.</p>
+</section>
+
+<figure class="wide hero">
+  <img src="static/img/fig1.png" width="2000" height="815" alt="Left: schematic of an encoder coupled with the ST decoder, whose first self-attention layer has a low-rank output. Right: held-out PDC against distance to the nearest training response in HepG2, falling from about 0.8 near RPL6 to about 0 near SNAPC5 for all three encoders.">
+  <figcaption><b>Figure 1.</b> (A) A frozen encoder embeds control cells, the perturbation embedding is added to every cell, and the ST decoder predicts the perturbed cells. (B) HepG2. Each grey dot is one of 945 held-out knockdowns under Tahoe-x1+ST, plotted as PDC against the cosine distance from its response to the nearest training response. Lines are smoothed trends per encoder.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>Simple baselines</h2>
+  <p>We pair the ST decoder with three frozen encoders, SE-600M, Tahoe-x1 and scGPT, and train it on the Replogle&ndash;Nadig CRISPRi screens of four cell lines (HepG2, Jurkat, RPE1 and K562) under the STATE few-shot protocol. That gives twelve encoder&ndash;cell-line configurations. Each held-out perturbation is scored by PDC, the Pearson correlation across genes between the predicted and the observed change in expression relative to control.</p>
+  <p>Part of every response is a pattern shared across perturbations, and a model can score well on aggregate metrics by predicting that part. Recent benchmarks find that linear models match foundation-model predictors on these metrics, and we see the same here. A ridge regression that reads the decoder&rsquo;s own three input embeddings scores within 0.04 PDC of the full decoder. CPA, an earlier autoencoder-based predictor, falls in the same range.</p>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th class="l"></th><th class="grp" colspan="2">All held-out</th><th class="grp" colspan="2">Distance &gt; 0.5</th></tr>
+        <tr><th class="l">Mean PDC</th><th>decoder</th><th>ridge</th><th>decoder</th><th>ridge</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="l">SE+ST</td><td>0.374</td><td>0.377</td><td>0.093</td><td>0.148</td></tr>
+        <tr><td class="l">Tahoe+ST</td><td>0.438</td><td>0.398</td><td>0.140</td><td>0.159</td></tr>
+        <tr><td class="l">scGPT+ST</td><td>0.337</td><td>0.367</td><td>0.071</td><td>0.140</td></tr>
+        <tr class="ref"><td class="l">CPA</td><td>0.384</td><td></td><td>0.117</td><td></td></tr>
+        <tr class="ref"><td class="l">Train-mean response</td><td>0.257</td><td></td><td>0.073</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Mean over the four cell lines. The right-hand columns keep only perturbations whose response is at cosine distance above 0.5 from every training response. Per-cell-line values are in Table 1 of the paper.</p>
+</section>
+
+<section class="col">
+  <h2>Accuracy and distance to training</h2>
+  <p>Figure 1B plots each held-out perturbation&rsquo;s PDC against the cosine distance from its observed response to the nearest training response. PDC falls smoothly as that distance grows. The curve has the same shape for all three encoders and in all four cell lines, with Spearman &rho; between &minus;0.92 and &minus;0.73. <em class="g">RPL6</em> sits at the near end of the curve and <em class="g">SNAPC5</em> at the far end.</p>
+  <p>Past a distance of 0.5, the decoders reach 0.07 to 0.14 PDC, close to the 0.07 of a model that predicts the mean training response for everything. Most of the accuracy these models show on the benchmark comes from perturbations that resemble a training perturbation. The three encoders were pretrained in different ways, so we looked for the cause in the component they share, the decoder.</p>
+</section>
+
+<section class="col">
+  <h2>The first attention layer</h2>
+  <p>The decoder adds the perturbation embedding to each control-cell embedding and passes the cells through eight attention blocks, L<sub>0</sub> to L<sub>7</sub>. For a given perturbation, the output of the self-attention in L<sub>0</sub> is close to rank one, <i>X</i><sub><i>p</i></sub>&nbsp;&asymp;&nbsp;&sigma;<sub>1</sub><i>u</i><sub>1</sub><i>v</i><sub>1</sub><sup>&#8868;</sup>. It adds nearly the same vector <i>v</i><sub>1</sub> to every cell, scaled by a weight for each cell. Keeping only this component changes mean PDC by at most 0.003 for SE+ST and Tahoe+ST.</p>
+  <p>The directions of different perturbations lie in a small subspace. We estimated a basis once from the training activations and projected every test activation onto it. Between 4 and 32 of the 328 dimensions, depending on the configuration, preserve PDC, and the same number of random directions does not (Figure 2C).</p>
+</section>
+
+<figure class="wide">
+  <img src="static/img/fig2.png" width="2000" height="1245" alt="Three panels: relative PDC after replacing one layer's attention output with a random direction, by layer; per-perturbation PDC with and without interventions on the top L0 component; relative PDC against the number of shared or random directions kept at L0.">
+  <figcaption><b>Figure 2.</b> (A) PDC after replacing one attention layer&rsquo;s output with a random direction, relative to the intact decoder. (B) Per-perturbation PDC when the top L<sub>0</sub> component keeps its direction and takes the mean size (left), or keeps its size and takes another perturbation&rsquo;s direction (right). (C) PDC after projecting the L<sub>0</sub> output onto <i>k</i> directions estimated from training activations, or onto <i>k</i> random directions.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>Interventions</h2>
+  <p>Interventions on this layer in SE+ST and Tahoe+ST show that the decoder reads the perturbation from the direction of that vector. Replacing the L<sub>0</sub> output with a random direction removes all of the PDC of SE+ST and more than half of the PDC of Tahoe+ST. The same replacement at any of L<sub>1</sub> to L<sub>7</sub> leaves PDC close to that of the intact decoder (Figure 2A).</p>
+  <p>Setting the size of the top component to its mean over perturbations leaves PDC unchanged. Giving each perturbation the direction of another perturbation lowers it by 0.16 for Tahoe+ST and 0.19 for SE+ST (Figure 2B), and the prediction follows the direction it was given. For pairs of well-predicted perturbations with dissimilar responses, the prediction after the swap is closer to the observed response of the perturbation that supplied the direction in every SE+ST pair and in 90% of Tahoe+ST pairs.</p>
+  <p>The decoder therefore passes each perturbation to its later layers as a direction in a subspace fixed by the training perturbations. A held-out perturbation whose response needs other directions is predicted poorly, which is the dependence on distance in Figure 1B.</p>
+</section>
+
+<section class="col">
+  <h2>Predicted-NN-distance</h2>
+  <p>The distance in Figure 1B uses the measured response, which nobody has before the experiment. Predicted-NN-distance computes the same distance from the predicted response, so it needs only the prediction and a cached table of training responses:</p>
+  <div class="eq"><i>d</i><sub>NN</sub><sup>pred</sup>(<i>p</i>) = min<sub><i>q</i> &isin; train</sub>&ensp;cos-dist(&Delta;<sub><i>p</i></sub><sup>pred</sup>, &Delta;<sub><i>q</i></sub><sup>train</sup>)</div>
+  <p>Here &Delta; is the pseudobulk change in expression relative to control. Across the twelve configurations, the score has a mean absolute Spearman correlation of 0.81 with PDC. The distance computed from the measured response gives 0.88. The tenth of predictions with the smallest score is about twice as accurate as the average prediction (Figure 3A).</p>
+</section>
+
+<figure class="wide">
+  <img src="static/img/fig3.png" width="2000" height="825" alt="Left: mean PDC of accepted predictions against share accepted, for predicted-NN-distance and the oracle distance, per encoder. Right: mean PDC of accepted and rejected predictions in each encoder and cell line under one threshold.">
+  <figcaption><b>Figure 3.</b> (A) Mean PDC of the predictions accepted in order of increasing distance; solid lines use predicted-NN-distance, dashed lines the distance from the observed response. (B) Accepted and rejected predictions under one threshold &tau;&nbsp;&asymp;&nbsp;0.10 in each configuration; numbers give the share accepted.</figcaption>
+</figure>
+
+<section class="col">
+  <p>A prediction is accepted when its score is at most a threshold &tau;. We use one threshold, &tau;&nbsp;&asymp;&nbsp;0.10, for every configuration, and in each of the twelve the accepted predictions are far more accurate than the rejected ones (Figure 3B). A threshold fitted with one cell line or one encoder left out gives nearly the same accuracy on the one left out. <em class="g">RPL6</em> is accepted and <em class="g">SNAPC5</em> is rejected with every encoder. When a target accuracy is set in advance, Learn-then-Test chooses a threshold that meets it with a finite-sample guarantee, provided the calibration perturbations come from the same population.</p>
+  <p>The score also tracks accuracy outside the CRISPRi screens. We ran the ST model that Arc Institute released for Tahoe-100M, without retraining, on the drug&ndash;dose conditions of its five test cell lines, and PDC fell with the score in all five. PDC computed against single cells instead of the pseudobulk falls with the score for all three encoders (Figure 4). Across these settings the Spearman |&rho;| is 0.57 to 0.85.</p>
+</section>
+
+<figure class="wide narrow">
+  <img src="static/img/fig4.png" width="1401" height="656" alt="Mean PDC in six bins of predicted-NN-distance, decreasing with distance: left for five Tahoe-100M test cell lines under drug perturbations, right for single-cell PDC with each encoder.">
+  <figcaption><b>Figure 4.</b> Mean PDC in six equal-count bins of predicted-NN-distance. (A) Arc&rsquo;s ST model on Tahoe-100M, one line per test cell line. (B) PDC against single cells, one line per encoder.</figcaption>
+</figure>
+</figure>
+
+<section class="col">
+  <h2>Code</h2>
+  <p>The <a href="https://github.com/HowIII/lowrank-decoder-reliability">repository</a> contains the hooks for the L<sub>0</sub> projections and direction patching, the ridge probe, predicted-NN-distance, and the pooled and Learn-then-Test thresholds, with scripts that run the paper&rsquo;s experiments on a trained checkpoint.</p>
+  <pre><code>pip install -e ".[audit,test]"
+python examples/quickstart.py   # synthetic data, no checkpoint needed</code></pre>
+
+  <h2 id="bibtex">BibTeX</h2>
+  <div class="bib">
+    <button class="copy" type="button" data-target="bibtex-src">Copy</button>
+<pre id="bibtex-src"><code>@inproceedings{zhang2026lowrank,
+  title     = {A low-rank decoder bottleneck bounds reliability in
+               foundation-model perturbation prediction},
+  author    = {Zhang, Zheyu and Huang, Yuanhao and Feng, Fan and Liu, Jie},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}</code></pre>
+  </div>
+
+  <footer>
+    <p>Supported by NIH awards U24DK138515 and OT2OD038003.</p>
+  </footer>
+</section>
+
+</main>
+<script>
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var t = document.getElementById(b.dataset.target).innerText;
+    navigator.clipboard.writeText(t).then(function () {
+      b.textContent = "Copied";
+      setTimeout(function () { b.textContent = "Copy"; }, 1600);
+    });
+  });
+});
+</script>
+</body>
+</html>
