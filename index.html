@@ -231,7 +231,7 @@ footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule);
 <p>For every held-out perturbation, we computed the cosine distance from its measured response to the nearest response in the training data. Figure 2 plots PDC against that distance in HepG2.</p>
 
 <figure>
-  <img src="static/img/hero.png" width="1520" height="975" alt="Scatter plot for HepG2. Held-out PDC falls from about 0.9 to about 0 as the distance to the nearest training response grows from 0 to 0.9. The trend lines of the three encoders nearly coincide. RPL6 is at the top left and SNAPC5 at the bottom right.">
+  <img src="static/img/hero.png" width="1520" height="877" alt="Scatter plot for HepG2. Held-out PDC falls from about 0.9 to about 0 as the distance to the nearest training response grows from 0 to 0.9. The trend lines of the three encoders nearly coincide. RPL6 is at the top left and SNAPC5 at the bottom right.">
   <figcaption><b>Figure 2.</b> HepG2. Each gray dot is one of 945 held-out knockdowns predicted with Tahoe-x1, and each line is the trend of one encoder. The distance is the cosine distance from the measured response to the nearest training response.</figcaption>
 </figure>
 
@@ -262,11 +262,11 @@ footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule);
 
 <h2 id="rank-one">The first attention layer gives every cell the same update</h2>
 
-<p>For one perturbation, the output of the L<sub>0</sub> self-attention is a matrix with one row per control cell and 328 columns. The top of Figure 3 shows this matrix for <i class="g">RPL6</i>.</p>
+<p>For one perturbation, the output of the L<sub>0</sub> self-attention is a matrix with one row per control cell and 328 columns. Figure 3 shows this matrix for <i class="g">RPL6</i>.</p>
 
 <figure class="n560">
-  <img src="static/img/l0.png" width="1240" height="785" alt="Heatmap of the L0 output for RPL6, 64 control cells by 328 dimensions. It is approximately a column of per-cell weights times one row vector. Below it are two replacement matrices, one that keeps the top direction and one that keeps one random direction.">
-  <figcaption><b>Figure 3.</b> Top, the L<sub>0</sub> output for <i class="g">RPL6</i> with Tahoe-x1 in HepG2. The columns are sorted by the direction. Bottom, the two replacements used in the test of the next section.</figcaption>
+  <img src="static/img/l0.png" width="1240" height="684" alt="Heatmap of the L0 output for RPL6, 64 control cells by 328 dimensions. It is approximately a column of per-cell weights times one row vector.">
+  <figcaption><b>Figure 3.</b> The L<sub>0</sub> output for <i class="g">RPL6</i> with Tahoe-x1 in HepG2. The columns are sorted by the direction.</figcaption>
 </figure>
 
 <p>The matrix is close to rank one. A single direction in the 328-dimensional space, multiplied by one weight per cell, reproduces most of it. In symbols, <span class="nb"><span class="sym">X<sub>p</sub></span> &asymp; <span class="sym">&sigma;</span><sub>1</sub><span class="sym">u</span><sub>1</sub><span class="sym">v</span><sub>1</sub><sup>T</sup></span>, where <span class="sym">v</span><sub>1</sub> is the direction and <span class="sym">u</span><sub>1</sub> holds the weights. The layer adds nearly the same vector to every cell, with a different length for each cell.</p>
@@ -275,20 +275,20 @@ footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule);
 
 <p>A low-rank output does not show that the later layers use it. We tested that by editing the output of one attention layer while the decoder runs and measuring PDC afterward. We ran these interventions with SE-600M and Tahoe-x1.</p>
 
-<p class="note"><b>Keeping one direction.</b> We replaced a layer&rsquo;s output with its top direction alone, or with one random direction. With the top direction kept at L<sub>0</sub>, PDC changes by at most 0.003. With one random direction kept at L<sub>0</sub>, SE-600M loses all of its PDC and Tahoe-x1 loses more than half. The same random replacement at any of L<sub>1</sub> to L<sub>7</sub> leaves PDC close to that of the intact decoder.<span class="sn">Each row keeps its original norm after the replacement. The random direction is drawn outside the top 32 directions of the layer&rsquo;s output.</span></p>
+<p class="note"><b>Keeping one direction.</b> We replaced a layer&rsquo;s output with its own direction alone (<span class="sym">v</span><sub>1</sub> above), or with one random direction. With its own direction kept at L<sub>0</sub>, PDC changes by at most 0.003. With one random direction kept at L<sub>0</sub>, SE-600M loses all of its PDC and Tahoe-x1 loses more than half. The same random replacement at any of L<sub>1</sub> to L<sub>7</sub> leaves PDC close to that of the intact decoder.<span class="sn">Each row keeps its original norm after the replacement. The random direction is drawn outside the top 32 directions of the layer&rsquo;s output.</span></p>
 
 <figure class="n420">
-  <img src="static/img/layer.png" width="1000" height="965" alt="Two panels, SE-600M and Tahoe-x1. Relative PDC stays near 1 at every layer when the top direction is kept. With one random direction kept, relative PDC drops to 0 for SE-600M and to about 0.4 for Tahoe-x1 at layer L0, and stays near 1 at layers L1 to L7.">
+  <img src="static/img/layer.png" width="1000" height="645" alt="Two panels, SE-600M and Tahoe-x1. Relative PDC stays near 1 at every layer when its own direction is kept. With one random direction kept, relative PDC drops to 0 for SE-600M and to about 0.4 for Tahoe-x1 at layer L0, and stays near 1 at layers L1 to L7.">
   <figcaption><b>Figure 4.</b> PDC relative to the intact decoder after the output of one attention layer is reduced to one direction.</figcaption>
 </figure>
 
 <p>Tahoe-x1 keeps part of its PDC under the random replacement at L<sub>0</sub>. With this encoder, part of the perturbation signal bypasses the first attention layer, and the bottleneck is clearest with SE-600M.</p>
 
-<p><b>Changing the size or the direction.</b> The top component has a size and a direction. Setting the size to its mean over perturbations changes PDC by at most 0.014. Giving each perturbation the direction of another perturbation lowers PDC by 0.16 with Tahoe-x1 and by 0.19 with SE-600M.</p>
+<p><b>Changing the magnitude or the direction.</b> The vector that L<sub>0</sub> adds for a perturbation has a magnitude and a direction. Setting the magnitude to its mean over perturbations changes PDC by at most 0.014. Giving each perturbation the direction of another perturbation lowers PDC by 0.16 with Tahoe-x1 and by 0.19 with SE-600M.</p>
 
-<figure class="n500">
-  <img src="static/img/swap.png" width="1200" height="798" alt="Two scatter plots of PDC with intervention against PDC without intervention. With the size set to the mean, the points lie on the diagonal. With the direction of another perturbation, the points fall below the diagonal.">
-  <figcaption><b>Figure 5.</b> PDC of each held-out perturbation with and without the intervention. Left, the top component keeps its direction and takes the mean size. Right, it keeps its size and takes the direction of another perturbation.</figcaption>
+<figure class="n560">
+  <img src="static/img/swap.png" width="1240" height="772" alt="Two scatter plots of PDC with intervention against PDC without intervention. With the magnitude set to the mean, the points lie on the diagonal. With the direction of another perturbation, the points fall below the diagonal.">
+  <figcaption><b>Figure 5.</b> PDC of each held-out perturbation with and without the intervention. Left, each perturbation keeps its own direction and takes the mean magnitude. Right, it keeps its magnitude and takes the direction of another perturbation.</figcaption>
 </figure>
 
 <p>After the swap, the prediction follows the direction it was given. For pairs of well-predicted perturbations with dissimilar responses, the prediction is closer to the measured response of the perturbation that supplied the direction. This is the case in every SE-600M pair and in 90% of Tahoe-x1 pairs.</p>
@@ -297,8 +297,8 @@ footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule);
 
 <p>The directions of different perturbations occupy a small part of the 328 dimensions. We estimated a basis once from the L<sub>0</sub> outputs of the training perturbations and projected the L<sub>0</sub> output of every held-out perturbation onto it. Between 4 and 32 directions, depending on the encoder and the cell line, preserve PDC. The same number of random directions does not.</p>
 
-<figure class="n500">
-  <img src="static/img/subspace.png" width="1200" height="798" alt="Three panels, SE-600M, Tahoe-x1 and scGPT. Relative PDC rises to about 1 as 1 to 32 shared directions are kept. With the same number of random directions it stays well below 1.">
+<figure class="n420">
+  <img src="static/img/subspace.png" width="1000" height="712" alt="Three panels, SE-600M, Tahoe-x1 and scGPT. Relative PDC rises to about 1 as 1 to 32 shared directions are kept. With the same number of random directions it stays well below 1.">
   <figcaption><b>Figure 6.</b> PDC relative to the intact decoder when the L<sub>0</sub> output is projected onto a number of shared directions estimated from the training perturbations, or onto the same number of random directions.</figcaption>
 </figure>
 
@@ -314,7 +314,7 @@ footer { margin-top: 80px; padding-top: 18px; border-top: 1px solid var(--rule);
 
 <figure class="w760 plot" id="score-fig">
   <canvas id="score-plot" role="img" aria-label="Scatter plot of held-out PDC against the confidence score for 945 held-out knockdowns in HepG2 with Tahoe-x1. PDC falls as the score grows. A vertical threshold separates accepted predictions on the left from rejected predictions on the right."></canvas>
-  <noscript><img src="static/img/score.png" width="1240" height="995" alt="Scatter plot of held-out PDC against the confidence score in HepG2, with the threshold at 0.10."></noscript>
+  <noscript><img src="static/img/score.png" width="1240" height="662" alt="Scatter plot of held-out PDC against the confidence score in HepG2, with the threshold at 0.10."></noscript>
   <div class="controls">
     <label for="tau">Threshold <input id="tau" type="range" min="0" max="0.9" step="0.005" value="0.1"></label>
     <button id="tau-reset" type="button">Reset to the paper&rsquo;s threshold</button>
